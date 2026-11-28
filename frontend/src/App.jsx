@@ -1,14 +1,23 @@
 
-import { useState } from 'react';
-import { Route, Routes } from 'react-router';
+import { useLayoutEffect, useState } from 'react';
+import { Search } from 'lucide-react';
+import { Route, Routes, useLocation, useNavigationType } from 'react-router';
 import './App.css';
+import './game-categories.css';
 import Header from './components/Header';
 import GameCard from './components/GameCard';
 import { games } from './data/games';
+import { getCategoryTone } from './data/gameCategories';
 import { playModes } from './data/playModes';
 import { GameDetailPage, GameModePage, GameRoute, NotFoundPage } from './pages/GamePages';
 
 function App() {
+    const { pathname } = useLocation();
+    const navigationType = useNavigationType();
+    useLayoutEffect(() => {
+        if (navigationType !== 'POP') window.scrollTo(0, 0);
+    }, [navigationType, pathname]);
+
     // 검색어 상태
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -37,38 +46,38 @@ function App() {
     });
 
     const gameList = (
-        <main className="page-content">
-            <h2>게임 목록</h2>
-            <p>게임을 선택해 주세요.</p>
-
-            {/* 게임 검색창 */}
-            <input
-                className="game-search"
-                type="text"
-                placeholder="게임 이름을 검색하세요..."
-                value={searchTerm}
-                onChange={(e ) => setSearchTerm(e.target.value)}
-            />
-
-            {/* 카테고리 필터 버튼 */}
-            <div
-                className="category-filters"
-                role="group"
-                aria-label="게임 카테고리"
-            >
-                {categories.map((category) => (
-                    <button
-                        key={category}
-                        type="button"
-                        className={`category-filter ${
-                            selectedCategory === category ? 'active' : ''
-                        }`}
-                        aria-pressed={selectedCategory === category}
-                        onClick={() => setSelectedCategory(category)}
-                    >
-                        {category}
-                    </button>
-                ))}
+        <main className="page-content library-page" data-compact={games.length < 3}>
+            <div className="library-head">
+                <div className="library-intro">
+                    <h1>게임 라이브러리</h1>
+                    <p>기억력과 전략을 겨루는 게임을 만나보세요.</p>
+                </div>
+            </div>
+            <div className="library-toolbar">
+                <label className="game-search">
+                    <Search size={19} aria-hidden="true" />
+                    <input
+                        type="search"
+                        aria-label="게임 검색"
+                        placeholder="게임 이름 검색"
+                        value={searchTerm}
+                        onChange={(event) => setSearchTerm(event.target.value)}
+                    />
+                </label>
+                <div className="category-filters" role="group" aria-label="게임 카테고리">
+                    {categories.map((category) => (
+                        <button
+                            key={category}
+                            type="button"
+                            className="ui-button category-filter"
+                            data-category={getCategoryTone(category)}
+                            aria-pressed={selectedCategory === category}
+                            onClick={() => setSelectedCategory(category)}
+                        >
+                            {category}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             {/* 필터링된 게임 목록 */}
@@ -80,7 +89,7 @@ function App() {
 
             {/* 검색 결과가 없을 때 */}
             {filteredGames.length === 0 && (
-                <p>검색 결과가 없습니다.</p>
+                <p className="ui-card library-empty" role="status">검색 결과가 없습니다.</p>
             )}
         </main>
     );

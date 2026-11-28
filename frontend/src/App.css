@@ -1,320 +1,276 @@
+#root { min-height: 100vh; }
 
-/* ===================================
-   1. 전체 레이아웃
-=================================== */
-
-#root {
-  min-height: 100vh;
+.page-content, .site-header-inner {
+  width: min(100%, var(--page-max));
+  margin-inline: auto;
+  padding-inline-start: max(var(--gutter), env(safe-area-inset-left));
+  padding-inline-end: max(var(--gutter), env(safe-area-inset-right));
 }
 
-/* 헤더 */
-header {
-  background-color: #17243a;
-  border-bottom: 1px solid #304259;
-  padding: 24px 40px;
+.page-content { padding-block: clamp(22px, 4vw, 44px) 48px; }
+.site-header {
+  border-bottom: 1px solid var(--hairline);
+  background: #151419eb;
 }
 
-header h1 {
-  margin: 0 0 8px;
-  color: #60a5fa;
-  font-size: 28px;
-  letter-spacing: 3px;
+.site-header-inner {
+  min-height: 68px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 
-header p {
-  margin: 0;
-  color: #b6c6db;
-  font-size: 14px;
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.13rem;
+  font-weight: 820;
+  letter-spacing: .18em;
+  text-decoration: none;
 }
 
-/* 메인 콘텐츠 */
-.page-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 40px;
+.site-brand-mark { display: block; width: 37px; aspect-ratio: 1; }
+
+.site-header .site-nav-link { background: transparent; border-color: transparent; color: var(--muted); }
+.site-header .site-nav-link[aria-current='page'] {
+  background: var(--selection);
+  color: var(--accent);
 }
 
-.page-content h2 {
-  margin: 0 0 16px;
-  font-size: 24px;
+.ui-card { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); }
+
+.ui-button, .omok-page button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.page-content > p {
-  margin: 0 0 24px;
-  color: #cbd5e1;
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+  font-size: .9rem;
 }
 
+.ui-button svg { flex: 0 0 auto; }
+.ui-button--primary, .omok-page .omok-primary:not(:disabled) { background: var(--primary); color: var(--primary-ink); }
+.ui-button[aria-pressed='true'], .omok-page button[aria-pressed='true'] { background: var(--selection); border-color: var(--selection-border); color: var(--text); }
+button:disabled { cursor: default; }
+.omok-page button:disabled:not([aria-pressed='true']) { background: var(--inset); color: var(--muted); }
 
-/* ===================================
-   2. 게임 목록
-=================================== */
+@media (hover: hover) {
+  .ui-button:is(a, button):not(:disabled):hover, .omok-page button:not(:disabled):hover {
+    background: var(--selection);
+    border-color: var(--selection-border);
+    color: var(--text);
+  }
+  .ui-button--primary:is(a, button):hover, .omok-page .omok-primary:not(:disabled):hover {
+    color: var(--primary-ink);
+    background: var(--primary-hover);
+    border-color: transparent;
+  }
+}
+
+.ui-button:is(a, button):active, .omok-page button:not(:disabled):active { filter: brightness(.92); }
+
+.library-page { --page-max: 1160px; padding-top: clamp(34px, 6vw, 76px); }
+
+.library-head {
+  padding-bottom: clamp(20px, 3.4vw, 34px);
+}
+
+.library-intro h1 {
+  font-size: clamp(2rem, 5vw, 3.65rem);
+  line-height: 1.12;
+  font-weight: 810;
+  letter-spacing: -.055em;
+}
+
+.library-intro p { margin-top: 12px; color: var(--muted); font-size: clamp(.96rem, 2vw, 1.08rem); }
+
+.library-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 276px);
+  grid-template-areas: "filters search";
+  align-items: center;
+  gap: 12px 22px;
+  padding: 10px 0;
+  margin-bottom: 14px;
+  border-block: 1px solid var(--hairline);
+}
+
+.game-search {
+  grid-area: search;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.game-search svg { flex-shrink: 0; }
+.game-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.game-search input { width: 100%; min-height: 44px; background: transparent; color: var(--text); border: 0; outline: none; }
+.game-search input::placeholder { color: var(--muted); }
+
+.category-filters {
+  grid-area: filters;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 
 .game-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 286px), 1fr));
+  grid-auto-rows: 1fr;
+  gap: clamp(16px, 2.3vw, 24px);
 }
-
-
-/* ===================================
-   3. 게임 카드 공통 디자인
-=================================== */
 
 .game-card {
-  min-width: 0;
   display: flex;
   flex-direction: column;
-
-  background: linear-gradient(
-          180deg,
-          #1e293b 0%,
-          #172033 100%
-  );
-
-  border: 1px solid #334155;
-  border-radius: 16px;
-  padding: 24px;
-
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
-
-  transition:
-          transform 0.2s ease,
-          border-color 0.2s ease,
-          box-shadow 0.2s ease;
+  min-width: 0;
+  background: radial-gradient(ellipse at 28% 0%, color-mix(in srgb, var(--glow) 9%, transparent), transparent 72%), var(--surface);
 }
 
-.game-card:hover {
-  border-color: #60a5fa;
-  transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+.game-card-main { position: relative; display: block; flex: 1; color: inherit; text-decoration: none; border-radius: var(--radius) var(--radius) 0 0; }
+
+.game-card-category { position: absolute; inset: 12px auto auto 12px; }
+
+.game-card-arrow {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--muted);
+  flex-shrink: 0;
 }
 
-
-/* ===================================
-   4. 게임 대표 이미지 / 아이콘
-=================================== */
+@media (hover: hover) {
+  .game-card:has(.game-card-main:hover) { border-color: var(--selection-border); }
+  .game-card-main:hover .game-card-arrow { background: var(--selection); color: var(--accent); }
+}
 
 .game-card-media {
-  height: 120px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background: linear-gradient(
-          135deg,
-          #243b62,
-          #16243c
-  );
-
-  border-radius: 12px;
-  margin-bottom: 20px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: var(--inset);
+  color: var(--accent);
   overflow: hidden;
-  color: #93c5fd;
 }
 
-.game-card-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.game-card .game-card-media {
+  position: relative;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
 }
 
-
-/* ===================================
-   5. 게임 제목 및 설명
-=================================== */
-
-.game-card-content {
-  flex: 1;
+.game-card .game-card-media > img {
+  position: absolute;
+  inset: 0;
+}
+.game-card-media[data-tone='violet'] {
+  background:
+    radial-gradient(ellipse at 52% 42%, #8871ae45, transparent 72%),
+    linear-gradient(90deg, #e1d1f50b 1px, transparent 1px) center / 38px 38px,
+    linear-gradient(#e1d1f50b 1px, transparent 1px) center / 38px 38px,
+    #1c1922;
+  color: #ddccec;
 }
 
-.game-badge {
-  display: inline-block;
-  padding: 6px 10px;
-  margin-bottom: 14px;
-
-  border-radius: 999px;
-  background-color: rgba(37, 99, 235, 0.18);
-  border: 1px solid rgba(96, 165, 250, 0.35);
-
-  color: #93c5fd;
-  font-size: 12px;
-  font-weight: 700;
+.game-card-media[data-tone='violet'] > svg {
+  box-sizing: content-box;
+  padding: 20px;
+  border: 1px solid #89769e76;
+  border-radius: 22px;
+  background: #251d32c9;
+  transform: rotate(-9deg);
 }
 
-.game-card h3 {
-  margin: 0 0 12px;
-  color: #ffffff;
-  font-size: 22px;
-}
+.game-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.game-card-content { padding: 17px 18px 11px; }
 
-.game-card-title {
-  color: inherit;
-}
-
-.game-card-title:hover {
-  color: #93c5fd;
-}
-
-.game-card-title:focus-visible {
-  outline: 2px solid #93c5fd;
-  outline-offset: 3px;
-}
-
-.game-card p {
-  margin: 0;
-  color: #94a3b8;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-
-/* ===================================
-   6. 대전 버튼 공통 디자인
-=================================== */
-
-.game-card-buttons {
+.game-card-content h2 {
   display: flex;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.game-button {
-  flex: 1;
-  min-width: 0;
-
-  display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-
-  padding: 12px 10px;
-  border: none;
-  border-radius: 10px;
-
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-
-  transition:
-          transform 0.15s ease,
-          filter 0.15s ease;
+  gap: 9px;
+  margin-bottom: 5px;
+  font-size: clamp(1.24rem, 2.3vw, 1.58rem);
+  line-height: 1.3;
+  letter-spacing: -.028em;
 }
 
-.game-button:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
-}
+.game-card-content p, .library-empty { font-size: .92rem; color: var(--muted); overflow-wrap: anywhere; }
+.game-badge { display: inline-block; padding: 2px 7px; border-radius: 5px; background: var(--selection); color: var(--accent); font-size: .77rem; font-weight: 700; }
 
-.game-button:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 3px;
-}
+.game-card-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.game-card > .game-card-buttons { padding: 5px 18px 17px; }
+.game-mode-ready { background: var(--selection); color: var(--accent); }
 
-/* AI 대전 버튼 */
-.game-button--ai {
-  background: linear-gradient(
-          135deg,
-          #2563eb,
-          #3b82f6
-  );
-}
-
-/* 사람 대전 버튼 */
-.game-button--player {
-  background: linear-gradient(
-          135deg,
-          #0f766e,
-          #14b8a6
-  );
-}
-
-/* ===================================
-   8. 게임 검색창
-=================================== */
-
-.game-search {
-  width: 100%;
-  padding: 14px 18px;
-  margin-bottom: 24px;
-
-  background-color: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 10px;
-
-  color: #ffffff;
-  font-size: 15px;
-
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.game-search::placeholder {
-  color: #94a3b8;
-}
-
-/* 검색창을 클릭했을 때 */
-.game-search:focus {
-  border-color: #60a5fa;
-}
-
-/* 게임 카테고리 필터 */
-.category-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 20px 0 24px;
-}
-
-.category-filter {
-  padding: 10px 18px;
-  border: 1px solid #334155;
-  border-radius: 999px;
-  background: #1e293b;
-  color: #cbd5e1;
-  font-size: 14px;
+.game-mode-unavailable {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  font-size: .83rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  color: var(--muted);
 }
 
-.category-filter:hover {
-  background: #334155;
-  color: #ffffff;
+.game-mode-symbol { display: grid; flex: 0 0 auto; place-items: center; }
+.game-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border: 1px solid #615039;
+  border-radius: 999px;
+  background: #312820;
+  color: #e9ce9b;
+  font-size: .73rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.category-filter.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
+.library-empty { padding: 18px; }
+
+@media (min-width: 760px) {
+  .library-page[data-compact='true'] .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.category-filter:focus-visible {
-  outline: 2px solid #93c5fd;
-  outline-offset: 3px;
+@media (max-width: 620px) {
+  .site-header-inner { min-height: 56px; }
+  .site-brand { font-size: 1.02rem; gap: 8px; }
+  .site-brand-mark { width: 32px; }
+  .library-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "search" "filters";
+    gap: 9px;
+    padding: 0 0 11px;
+    border-top: 0;
+  }
 }
 
-/* ===================================
-   7. 반응형 화면
-=================================== */
-
-@media (max-width: 600px) {
-  .page-content {
-    padding: 24px 16px;
-  }
-  .game-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .game-card {
-    padding: 18px;
-  }
-
-  header {
-    padding: 20px 16px;
-  }
-
-
+@media (max-width: 355px) {
+  .game-card-content { padding-inline: 13px; }
+  .game-card > .game-card-buttons { padding-inline: 13px; gap: 5px 8px; }
+  .game-card .game-mode-unavailable .game-mode-symbol { display: none; }
 }

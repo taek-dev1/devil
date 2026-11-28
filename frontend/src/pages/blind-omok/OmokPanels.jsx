@@ -1,3 +1,4 @@
+import { ChevronDown, Eye, Play, RotateCcw } from 'lucide-react';
 import { COLOR_LIMIT, REQUIRED_COLOR_IDS, STONE_COLORS } from './omokColors';
 import { BLACK, DIFFICULTIES, WHITE, otherSide } from './omokGame';
 
@@ -78,9 +79,10 @@ export function GameSettings({ settings, locked, onSideChange, onDifficultyChang
     if (locked) {
         const difficulty = DIFFICULTIES.find(({ id }) => id === settings.difficulty).name;
         return (
-            <details className="omok-panel omok-settings" aria-labelledby="omok-settings-title">
+            <details className="omok-panel ui-card omok-settings" aria-labelledby="omok-settings-title">
                 <summary>
                     <span id="omok-settings-title">게임 설정</span>
+                    <ChevronDown className="omok-settings-chevron" size={17} aria-hidden="true" />
                     <span className="omok-settings-summary">
                         내 돌 {settings.side === BLACK ? '흑' : '백'} · AI 난이도 {difficulty} · 색상 {selectedCount}개
                     </span>
@@ -91,7 +93,7 @@ export function GameSettings({ settings, locked, onSideChange, onDifficultyChang
     }
 
     return (
-        <section className="omok-panel" aria-labelledby="omok-settings-title">
+        <section className="omok-panel ui-card omok-settings" aria-labelledby="omok-settings-title">
             <h3 id="omok-settings-title">게임 설정</h3>
             {fields}
         </section>
@@ -102,16 +104,20 @@ export function GameStatus({ side, status, hintSeconds, aiFailed, onRetry }) {
     const label = aiFailed ? 'AI 착수를 완료하지 못했습니다.' : statusLabels[status];
 
     return (
-        <section className="omok-panel" aria-labelledby="omok-status-title">
+        <section className="omok-panel ui-card omok-info" aria-labelledby="omok-status-title">
             <h3 id="omok-status-title">현재 게임 정보</h3>
-            <div className="omok-current-status" role="status">
+            <div className="omok-current-status" data-status={aiFailed ? 'error' : status} role="status">
                 <strong>{label}{hintSeconds !== null && ` · ${hintSeconds}초`}</strong>
                 <strong className="omok-status-sizing" aria-hidden="true">{statusLabels.hint} · 5초</strong>
             </div>
             {aiFailed && <button type="button" onClick={onRetry}>AI 착수 다시 시도</button>}
             <dl className="omok-status">
-                <div><dt>내 돌</dt><dd>{sides.find(({ id }) => id === side).name}</dd></div>
-                <div><dt>AI 돌</dt><dd>{sides.find(({ id }) => id === otherSide(side)).name}</dd></div>
+                {[['내 돌', side], ['AI 돌', otherSide(side)]].map(([name, owner]) => (
+                    <div key={name}>
+                        <dt>{name}</dt>
+                        <dd><span className="omok-side-stone" data-owner={owner} aria-hidden="true" />{sides.find(({ id }) => id === owner).name}</dd>
+                    </div>
+                ))}
             </dl>
         </section>
     );
@@ -120,7 +126,7 @@ export function GameStatus({ side, status, hintSeconds, aiFailed, onRetry }) {
 export function GameControls({ palette, phase, selectedColor, hintsLeft, canHint, onColorChange, onHint, onStart, onReset }) {
     const inSetup = phase === 'setup';
     return (
-        <section className="omok-panel" aria-labelledby="omok-controls-title">
+        <section className="omok-panel ui-card omok-controls" aria-labelledby="omok-controls-title">
             <h3 id="omok-controls-title">게임 조작</h3>
             <div className="omok-colors" role="group" aria-label="착수 색상">
                 {palette.map((color) => (
@@ -137,27 +143,25 @@ export function GameControls({ palette, phase, selectedColor, hintsLeft, canHint
                     </button>
                 ))}
             </div>
-            <div className="omok-hint-row">
-                <button className="omok-hint-button" type="button" onClick={onHint} disabled={!canHint}>힌트 5초</button>
-                <span className="omok-color-count">남은 힌트 {hintsLeft}회</span>
-            </div>
-            <div className="omok-actions">
-                <button className="omok-primary" type="button" onClick={onStart} disabled={!inSetup}>게임 시작</button>
-                <button type="button" onClick={onReset} disabled={inSetup}>새 게임</button>
+            <div className="omok-control-actions">
+                <div className="omok-hint-row">
+                    <button className="omok-hint-button" type="button" onClick={onHint} disabled={!canHint}><Eye size={16} aria-hidden="true" />힌트 5초</button>
+                    <span className="omok-color-count">남은 힌트 {hintsLeft}회</span>
+                </div>
+                {inSetup
+                    ? <button className="omok-primary" type="button" onClick={onStart}><Play size={15} aria-hidden="true" />게임 시작</button>
+                    : <button type="button" onClick={onReset}><RotateCcw size={15} aria-hidden="true" />새 게임</button>}
             </div>
         </section>
     );
 }
 
-export function GameRules() {
+export function GameRules({ rules }) {
     return (
-        <section className="omok-panel" aria-labelledby="omok-rules-title">
+        <section className="omok-panel ui-card omok-rules-panel" aria-labelledby="omok-rules-title">
             <h3 id="omok-rules-title">게임 규칙</h3>
             <ul className="omok-rules">
-                <li>실제 흑백 기준으로 연속된 돌이 정확히 5개 또는 6개이면 승리합니다.</li>
-                <li>7목 이상은 승리로 인정되지 않으며, 33·44 금수는 없습니다.</li>
-                <li>착수할 때 고른 색으로 돌의 실제 흑백을 숨깁니다.</li>
-                <li>힌트는 한 판에 두 번, 실제 흑백을 5초간 공개합니다.</li>
+                {rules.map((rule) => <li key={rule}>{rule}</li>)}
             </ul>
         </section>
     );

@@ -1,18 +1,41 @@
-/* 모든 요소에 적용 */
-* {
-  box-sizing: border-box;
-}
-
-/* 사이트 기본 설정 */
 :root {
-  font-family: Arial, sans-serif;
-  background-color: #101827;
-  color: #ffffff;
+  font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  color-scheme: dark;
+  --background: #111013;
+  --surface: #1b1a1e;
+  --surface-soft: #27252b;
+  --inset: #151418;
+  --border: #3c3842;
+  --hairline: #302d34;
+  --text: #f3eff2;
+  --muted: #bdb6c2;
+  --accent: #d8c9ef;
+  --primary: #d8c9ef;
+  --primary-hover: #e8dcf8;
+  --primary-ink: #221b2c;
+  --selection: #30283d;
+  --selection-border: #766689;
+  --glow: #a88eda;
+  --radius: 18px;
+  --control-radius: 11px;
+  --page-max: 1200px;
+  --gutter: clamp(16px, 4vw, 40px);
+  background: var(--background);
+  color: var(--text);
+  line-height: 1.55;
 }
 
-/* 브라우저 기본 여백 제거 */
+* { box-sizing: border-box; }
 body {
   margin: 0;
-  min-width: 320px;
   min-height: 100vh;
+  background-color: var(--background);
+  background-image: radial-gradient(ellipse at 48% 0%, #8c71ae24, transparent 72%);
+  background-size: 100% 36rem;
+  background-repeat: no-repeat;
 }
+button, input { font: inherit; }
+button { color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }

@@ -1,0 +1,80 @@
+[data-category] {
+  --category-text: var(--muted);
+  --category-bg: var(--surface-soft);
+  --category-border: var(--border);
+}
+
+[data-category='strategy'] {
+  --category-text: #c0d6fc;
+  --category-bg: #252d3c;
+  --category-border: #465672;
+}
+
+[data-category='psychology'] {
+  --category-text: #dfcbf2;
+  --category-bg: #322838;
+  --category-border: #634f70;
+}
+
+[data-category='memory'] {
+  --category-text: #b5ded6;
+  --category-bg: #253337;
+  --category-border: #466567;
+}
+
+[data-category='deduction'] {
+  --category-text: #f1dfac;
+  --category-bg: #363024;
+  --category-border: #695c40;
+}
+
+[data-category='math'] {
+  --category-text: #f3cba9;
+  --category-bg: #3a2c27;
+  --category-border: #70513f;
+}
+
+[data-category='logic'] {
+  --category-text: #bedfc0;
+  --category-bg: #28352d;
+  --category-border: #486551;
+}
+
+[data-category='reflex'] {
+  --category-text: #f0c5d3;
+  --category-bg: #382832;
+  --category-border: #704b60;
+}
+
+.category-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--category-border);
+  border-radius: 999px;
+  background: var(--category-bg);
+  color: var(--category-text);
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.category-filters .category-filter {
+  border-color: var(--category-border);
+  border-radius: 999px;
+  background: var(--category-bg);
+  color: var(--category-text);
+}
+
+.category-filters .category-filter[aria-pressed='true'] {
+  border-color: var(--category-text);
+  background: color-mix(in srgb, var(--category-bg) 87%, var(--category-text));
+}
+
+@media (hover: hover) {
+  .category-filters button.category-filter:hover {
+    border-color: var(--category-text);
+    background: color-mix(in srgb, var(--category-bg) 87%, var(--category-text));
+    color: var(--category-text);
+  }
+}

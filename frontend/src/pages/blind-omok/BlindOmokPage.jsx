@@ -10,13 +10,12 @@ import { useOmokAi } from './useOmokAi';
 import './BlindOmokPage.css';
 
 const boardNotes = {
-    setup: '보드 미리보기 · 예시 돌이 표시됩니다.',
     playing: '내 차례에 빈 교차점을 클릭하거나 터치해 돌을 놓으세요.',
     hint: '실제 흑백을 공개하는 동안 착수를 멈춥니다.',
     finished: '게임 종료',
 };
 
-export default function BlindOmokPage({ title, modeTitle }) {
+export default function BlindOmokPage({ title, modeTitle, rules, backLink }) {
     const [game, dispatch] = useReducer(omokReducer, undefined, createDefaultAiGame);
     const [countdown, setCountdown] = useState(null);
     const [review, setReview] = useState(undefined);
@@ -51,10 +50,21 @@ export default function BlindOmokPage({ title, modeTitle }) {
         dispatch({ type: 'reset' });
     }
 
+    const gameSettings = (
+        <GameSettings
+            settings={settings}
+            locked={phase !== 'setup'}
+            onSideChange={(side) => dispatch({ type: 'setSide', side })}
+            onDifficultyChange={(difficulty) => dispatch({ type: 'setDifficulty', difficulty })}
+            onToggleColor={(colorId) => dispatch({ type: 'toggleColor', colorId })}
+        />
+    );
+
     return (
-        <div className="omok-page">
+        <div className="omok-page" data-phase={phase}>
             <div className="omok-heading">
-                <h2>{title}</h2>
+                {backLink}
+                <h1>{title}</h1>
                 <span className="game-badge">{modeTitle}</span>
             </div>
             <div className="omok-layout">
@@ -66,10 +76,10 @@ export default function BlindOmokPage({ title, modeTitle }) {
                     <figure>
                         <OmokBoard
                             moves={reviewFrame?.moves ?? game.moves}
-                            preview={phase === 'setup'}
                             revealed={reviewFrame?.revealed ?? (hintExpiresAt !== null)}
                             winningLines={reviewFrame?.winningLines}
                             placement={placement}
+                            playing={phase === 'playing'}
                         />
                         <figcaption>
                             {Object.entries(boardNotes).map(([state, note]) => (
@@ -88,13 +98,7 @@ export default function BlindOmokPage({ title, modeTitle }) {
                     )}
                 </section>
                 <div className="omok-panels">
-                    <GameSettings
-                        settings={settings}
-                        locked={phase !== 'setup'}
-                        onSideChange={(side) => dispatch({ type: 'setSide', side })}
-                        onDifficultyChange={(difficulty) => dispatch({ type: 'setDifficulty', difficulty })}
-                        onToggleColor={(colorId) => dispatch({ type: 'toggleColor', colorId })}
-                    />
+                    {phase === 'setup' && gameSettings}
                     <GameStatus side={settings.side} status={status} hintSeconds={hintSeconds} aiFailed={ai.failed} onRetry={ai.retry} />
                     <GameControls
                         palette={palette}
@@ -107,7 +111,8 @@ export default function BlindOmokPage({ title, modeTitle }) {
                         onStart={() => dispatch({ type: 'start' })}
                         onReset={resetGame}
                     />
-                    <GameRules />
+                    {phase !== 'setup' && gameSettings}
+                    <GameRules rules={rules} />
                 </div>
             </div>
         </div>

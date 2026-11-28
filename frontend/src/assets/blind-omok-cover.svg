@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="oak" x2="82%" y2="100%">
+      <stop stop-color="#e5c69e"/>
+      <stop offset=".55" stop-color="#d6b48a"/>
+      <stop offset="1" stop-color="#c79d74"/>
+    </linearGradient>
+    <pattern id="grain" width="380" height="139" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#775537" stroke-opacity=".11">
+        <path d="M-90 17q95-8 180 0t190 0t190 0M-90 46q95 10 190 0t190 0t180 0M-90 80q95-6 190 0t190 0t180 0M-90 119q80 7 170 0t190 0t200 0"/>
+        <path d="M-90 21q95-8 180 0t190 0t190 0M-90 85q95-6 190 0t190 0t180 0" stroke-opacity=".06"/>
+      </g>
+    </pattern>
+    <pattern id="grid" x="37" y="52" width="110" height="110" patternUnits="userSpaceOnUse">
+      <path d="M0 1H110M1 0V110" fill="none" stroke="#634a36" stroke-opacity=".79" stroke-width="1.9"/>
+    </pattern>
+    <radialGradient id="ink" cx="33%" cy="27%" r="79%"><stop stop-color="#697482"/><stop offset=".55" stop-color="#363e49"/><stop offset="1" stop-color="#1b212b"/></radialGradient>
+    <radialGradient id="ivory" cx="33%" cy="27%" r="79%"><stop stop-color="#fffdf7"/><stop offset=".58" stop-color="#eeeadf"/><stop offset="1" stop-color="#c8c4b7"/></radialGradient>
+    <radialGradient id="coral" cx="33%" cy="27%" r="79%"><stop stop-color="#f5ae9d"/><stop offset=".57" stop-color="#d07a71"/><stop offset="1" stop-color="#a34e50"/></radialGradient>
+    <radialGradient id="apricot" cx="33%" cy="27%" r="79%"><stop stop-color="#fad1a0"/><stop offset=".56" stop-color="#dea06b"/><stop offset="1" stop-color="#b36c42"/></radialGradient>
+    <radialGradient id="amber" cx="33%" cy="27%" r="79%"><stop stop-color="#fff0b2"/><stop offset=".55" stop-color="#e8ca7a"/><stop offset="1" stop-color="#b49648"/></radialGradient>
+    <radialGradient id="jade" cx="33%" cy="27%" r="79%"><stop stop-color="#c2d9ac"/><stop offset=".55" stop-color="#8db28a"/><stop offset="1" stop-color="#567e65"/></radialGradient>
+    <radialGradient id="blue" cx="33%" cy="27%" r="79%"><stop stop-color="#b4d4ec"/><stop offset=".55" stop-color="#7ea6ce"/><stop offset="1" stop-color="#4e709c"/></radialGradient>
+    <g id="stone">
+      <ellipse cx="3" cy="8" rx="44" ry="42" fill="#493427" opacity=".23"/>
+      <ellipse cx="2" cy="5" rx="41" ry="42" fill="#422d22" opacity=".28"/>
+      <circle r="41" stroke="#473528" stroke-opacity=".4" stroke-width="1.4"/>
+    </g>
+  </defs>
+  <path fill="url(#oak)" d="M0 0h960v540H0z"/>
+  <path fill="url(#grain)" d="M0 0h960v540H0z"/>
+  <path fill="url(#grid)" d="M0 0h960v540H0z"/>
+  <circle cx="148" cy="383" r="6" fill="#634a36"/>
+  <g fill="url(#ink)"><use href="#stone" x="478" y="273"/><use href="#stone" x="588" y="383"/></g>
+  <g fill="url(#ivory)"><use href="#stone" x="368" y="163"/><use href="#stone" x="698" y="383"/></g>
+  <g fill="url(#coral)"><use href="#stone" x="368" y="273"/><use href="#stone" x="588" y="163"/></g>
+  <g fill="url(#apricot)"><use href="#stone" x="478" y="163"/><use href="#stone" x="698" y="273"/></g>
+  <g fill="url(#amber)"><use href="#stone" x="258" y="273"/><use href="#stone" x="478" y="383"/></g>
+  <g fill="url(#jade)"><use href="#stone" x="368" y="383"/><use href="#stone" x="698" y="163"/></g>
+  <g fill="url(#blue)"><use href="#stone" x="588" y="273"/><use href="#stone" x="808" y="383"/></g>
+</svg>
