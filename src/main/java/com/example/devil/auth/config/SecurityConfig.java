@@ -1,13 +1,19 @@
 package com.example.devil.auth.config;
 
+import com.example.devil.auth.service.GoogleOidcUserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
+
+    private final GoogleOidcUserService googleOidcUserService;
+
+    public SecurityConfig(GoogleOidcUserService googleOidcUserService) {
+        this.googleOidcUserService = googleOidcUserService;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)
@@ -19,7 +25,11 @@ public class SecurityConfig {
                         .permitAll()
                         .anyRequest().authenticated()
                 )
-                .oauth2Login(Customizer.withDefaults());
+                .oauth2Login(oauth2 -> oauth2
+                        .userInfoEndpoint(userInfo -> userInfo
+                                .oidcUserService(googleOidcUserService)
+                        )
+                );
 
         return http.build();
     }
