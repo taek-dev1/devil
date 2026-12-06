@@ -1,5 +1,6 @@
 package com.example.devil.auth.service;
 
+import com.example.devil.member.service.MemberService;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -9,6 +10,12 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class GoogleOidcUserService extends OidcUserService {
+
+    private final MemberService memberService;
+
+    public GoogleOidcUserService(MemberService memberService) {
+        this.memberService = memberService;
+    }
 
     @Override
     public OidcUser loadUser(OidcUserRequest userRequest)
@@ -27,6 +34,13 @@ public class GoogleOidcUserService extends OidcUserService {
                     "Required Google user information is missing"
             );
         }
+
+        memberService.registerOrUpdateGoogleMember(
+                googleSub,
+                email,
+                name,
+                profileImageUrl
+        );
 
         return oidcUser;
     }
