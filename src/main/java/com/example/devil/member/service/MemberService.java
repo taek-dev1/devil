@@ -10,27 +10,41 @@ import java.time.Instant;
 @Service
 @Transactional
 public class MemberService {
+
     private final MemberRepository memberRepository;
 
     public MemberService(MemberRepository memberRepository) {
         this.memberRepository = memberRepository;
     }
 
-    /**
-     * Registers or updates a member using profile data from a verified Google identity.
-     */
-    public Member registerOrUpdateGoogleMember(String googleSub, String email, String name, String profileImageUrl) {
-        Member member = memberRepository.findByGoogleSub(googleSub).orElse(null);
+    public Member registerOrUpdateGoogleMember(
+            String googleSub,
+            String email,
+            String name,
+            String profileImageUrl
+    ) {
+        validateRequired(googleSub, "googleSub");
+        validateRequired(email, "email");
+        validateRequired(name, "name");
+
         Instant loggedInAt = Instant.now();
 
-        if (member == null) {
-            Member newMember = new Member(googleSub, email, name, profileImageUrl);
-            newMember.recordLogin(loggedInAt);
-            return memberRepository.save(newMember);
-        }
+        memberRepository.upsertGoogleMember(
+                googleSub,
+                email,
+                name,
+                profileImageUrl,
+                loggedInAt
+        );
 
-        member.updateProfile(email, name, profileImageUrl);
-        member.recordLogin(loggedInAt);
-        return member;
+        return memberRepository.findByGoogleSub(googleSub)
+                .orElseThrow(() ->
+                        new IllegalStateException("Member not found after upsert"));
+    }
+
+    private void validateRequired(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " is required");
+        }
     }
 }
