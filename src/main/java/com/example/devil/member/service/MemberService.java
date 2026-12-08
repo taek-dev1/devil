@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -46,5 +47,10 @@ public class MemberService {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " is required");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Member> findByGoogleSub(String googleSub) {
+        return memberRepository.findByGoogleSub(googleSub);
     }
 }
