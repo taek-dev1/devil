@@ -21,6 +21,7 @@ spring:
     locations: classpath:db/migration
 
   session:
+    timeout: 30d
     jdbc:
       initialize-schema: never
 
@@ -35,3 +36,11 @@ spring:
               - openid
               - email
               - profile
+
+server:
+  servlet:
+    session:
+      cookie:
+        max-age: 30d
+        http-only: true
+        same-site: lax

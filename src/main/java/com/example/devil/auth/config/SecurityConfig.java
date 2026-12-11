@@ -1,11 +1,16 @@
 package com.example.devil.auth.config;
 
+import com.example.devil.auth.filter.SessionExpirationFilter;
 import com.example.devil.auth.service.GoogleOidcUserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+
+import java.time.Instant;
 
 @Configuration
 public class SecurityConfig {
@@ -21,6 +26,10 @@ public class SecurityConfig {
             throws Exception {
 
         http
+                .addFilterAfter(
+                        new SessionExpirationFilter(),
+                        SecurityContextHolderFilter.class
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/error", "/oauth2/**", "/login/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
@@ -28,8 +37,17 @@ public class SecurityConfig {
                 )
                 .oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(userInfo -> userInfo
-                                .oidcUserService(googleOidcUserService)
-                        )
+                                .oidcUserService(googleOidcUserService))
+                        .successHandler((request, response, authentication) -> {
+                            request.getSession().setAttribute(
+                                    "LOGIN_TIME", Instant.now()
+                            );
+
+                            new SavedRequestAwareAuthenticationSuccessHandler()
+                                    .onAuthenticationSuccess(
+                                            request, response, authentication
+                                    );
+                        })
                 );
 
         return http.build();
