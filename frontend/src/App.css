@@ -274,3 +274,145 @@ button:disabled { cursor: default; }
   .game-card > .game-card-buttons { padding-inline: 13px; gap: 5px 8px; }
   .game-card .game-mode-unavailable .game-mode-symbol { display: none; }
 }
+
+/* 로그인 및 회원 정보 영역 */
+.site-header-actions,
+.site-auth,
+.site-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-user {
+  min-width: 0;
+}
+
+.site-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.site-user-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.site-header .site-login-button {
+  background: #ffffff;
+  color: #202124;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.site-header .site-logout-button {
+  background: transparent;
+  border-color: var(--hairline);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 모바일 헤더 대응 */
+@media (max-width: 620px) {
+  .site-header-inner {
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+
+  .site-header-actions,
+  .site-auth,
+  .site-user {
+    gap: 6px;
+  }
+
+  .site-user-name {
+    max-width: 70px;
+    font-size: 0.8rem;
+  }
+
+  .site-header-actions .ui-button {
+    padding-inline: 8px;
+    font-size: 0.8rem;
+  }
+
+  .site-user-avatar {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.site-header .site-login-button {
+  background: #302a3d;
+  border-color: #514861;
+  color: #f1edf7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.site-header .site-login-button:hover {
+  background: #40364f;
+  border-color: #716284;
+  color: #ffffff;
+}
+
+.site-header .site-nav-link,
+.site-header .site-login-button {
+  min-width: 120px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 620px) {
+  .site-header .site-nav-link,
+  .site-header .site-login-button {
+    min-width: 96px;
+    font-size: 0.8rem;
+  }
+}
+
+/* 모바일 로그인 전후 헤더 높이 유지 */
+@media (max-width: 620px) {
+  .site-header-inner {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .site-brand {
+    flex-shrink: 0;
+  }
+
+  .site-header-actions,
+  .site-auth {
+    min-width: 0;
+  }
+
+  .site-header .site-nav-link {
+    width: 44px;
+    min-width: 44px;
+    padding-inline: 0;
+  }
+
+  .site-nav-label {
+    display: none;
+  }
+
+  .site-user-name {
+    min-width: 0;
+    max-width: 80px;
+  }
+
+  .site-user > svg {
+    flex-shrink: 0;
+  }
+}

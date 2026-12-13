@@ -12,6 +12,19 @@ import { playModes } from './data/playModes';
 import { GameDetailPage, GameModePage, GameRoute, NotFoundPage } from './pages/GamePages';
 
 function App() {
+    const [user, setUser] = useState(null);
+
+    const handleLogin = () => {
+        setUser({
+            name: '테스트 사용자',
+            profileImageUrl: null,
+        });
+    };
+
+    const handleLogout = () => {
+        setUser(null);
+    };
+
     const { pathname } = useLocation();
     const navigationType = useNavigationType();
     useLayoutEffect(() => {
@@ -96,7 +109,11 @@ function App() {
 
     return (
         <>
-            <Header />
+            <Header
+                user={user}
+                onLogin={import.meta.env.DEV ? handleLogin : undefined}
+                onLogout={handleLogout}
+            />
             <Routes>
                 <Route path="/" element={gameList} />
                 <Route path="/games/:gameId" element={<GameRoute />}>
