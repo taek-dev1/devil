@@ -48,6 +48,14 @@ public class SecurityConfig {
                                             request, response, authentication
                                     );
                         })
+                )
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("SESSION")
+                        .logoutSuccessHandler((request, response, authentication) ->
+                                response.setStatus(204))
                 );
 
         return http.build();
