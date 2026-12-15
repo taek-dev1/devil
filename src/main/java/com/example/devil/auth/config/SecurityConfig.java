@@ -2,6 +2,7 @@ package com.example.devil.auth.config;
 
 import com.example.devil.auth.filter.SessionExpirationFilter;
 import com.example.devil.auth.service.GoogleOidcUserService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,8 +23,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @Value("${devil.frontend-url}") String frontendUrl
+    ) throws Exception {
 
         http
                 .addFilterAfter(
@@ -46,7 +49,7 @@ public class SecurityConfig {
                             SavedRequestAwareAuthenticationSuccessHandler handler =
                                     new SavedRequestAwareAuthenticationSuccessHandler();
 
-                            handler.setDefaultTargetUrl("http://localhost:5173");
+                            handler.setDefaultTargetUrl(frontendUrl);
                             handler.setAlwaysUseDefaultTargetUrl(true);
 
                             handler.onAuthenticationSuccess(

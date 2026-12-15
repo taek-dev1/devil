@@ -1,0 +1,10 @@
+.gradle
+.idea
+.git
+build
+frontend
+.local-video-recovery
+.env
+.env.*
+**/.env
+**/.env.*

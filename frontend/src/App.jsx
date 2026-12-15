@@ -43,8 +43,10 @@ function App() {
 
     // 구글 로그인
     const handleLogin = () => {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
         window.location.href =
-            'http://localhost:8080/oauth2/authorization/google';
+            `${backendUrl}/oauth2/authorization/google`;
     };
 
     // 실제 로그아웃
