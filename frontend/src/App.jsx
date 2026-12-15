@@ -1,5 +1,4 @@
-
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Route, Routes, useLocation, useNavigationType } from 'react-router';
 import './App.css';
@@ -14,19 +13,75 @@ import { GameDetailPage, GameModePage, GameRoute, NotFoundPage } from './pages/G
 function App() {
     const [user, setUser] = useState(null);
 
+    // 로그인 회원 정보 조회
+    useEffect(() => {
+        if (!import.meta.env.DEV) return;
+
+        const controller = new AbortController();
+
+        fetch('/api/auth/me', {
+            signal: controller.signal,
+        })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('회원 정보 조회 실패');
+                }
+
+                return response.json();
+            })
+            .then((data) => {
+                setUser(data.authenticated ? data : null);
+            })
+            .catch((error) => {
+                if (error.name !== 'AbortError') {
+                    console.error(error);
+                }
+            });
+
+        return () => controller.abort();
+    }, []);
+
+    // 구글 로그인
     const handleLogin = () => {
-        setUser({
-            name: '테스트 사용자',
-            profileImageUrl: null,
-        });
+        window.location.href =
+            'http://localhost:8080/oauth2/authorization/google';
     };
 
-    const handleLogout = () => {
-        setUser(null);
+    // 실제 로그아웃
+    const handleLogout = async () => {
+        try {
+            const csrfResponse = await fetch('/api/auth/csrf', {
+                redirect: 'error',
+            });
+
+            if (!csrfResponse.ok) {
+                throw new Error('CSRF 토큰 조회 실패');
+            }
+
+            const csrf = await csrfResponse.json();
+
+            const response = await fetch('/logout', {
+                method: 'POST',
+                headers: {
+                    [csrf.headerName]: csrf.token,
+                },
+                redirect: 'error',
+            });
+
+            if (response.status !== 204) {
+                throw new Error('로그아웃 실패');
+            }
+
+            setUser(null);
+        } catch (error) {
+            console.error(error);
+            alert('로그아웃에 실패했습니다.');
+        }
     };
 
     const { pathname } = useLocation();
     const navigationType = useNavigationType();
+
     useLayoutEffect(() => {
         if (navigationType !== 'POP') window.scrollTo(0, 0);
     }, [navigationType, pathname]);

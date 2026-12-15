@@ -43,10 +43,15 @@ public class SecurityConfig {
                                     "LOGIN_TIME", Instant.now()
                             );
 
-                            new SavedRequestAwareAuthenticationSuccessHandler()
-                                    .onAuthenticationSuccess(
-                                            request, response, authentication
-                                    );
+                            SavedRequestAwareAuthenticationSuccessHandler handler =
+                                    new SavedRequestAwareAuthenticationSuccessHandler();
+
+                            handler.setDefaultTargetUrl("http://localhost:5173");
+                            handler.setAlwaysUseDefaultTargetUrl(true);
+
+                            handler.onAuthenticationSuccess(
+                                    request, response, authentication
+                            );
                         })
                 )
                 .logout(logout -> logout
