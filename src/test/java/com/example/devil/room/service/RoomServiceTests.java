@@ -8,6 +8,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
 class RoomServiceTests {
 
     private final RoomRepository repository = new RoomRepository();
@@ -124,5 +129,163 @@ class RoomServiceTests {
         assertThrows(IllegalArgumentException.class, () ->
                 service.getRoom("unknown")
         );
+    }
+
+    private final RoomPlayer guest =
+            new RoomPlayer("player-2", null, "게스트");
+
+    private Room createPublicRoomForTest() {
+        return service.createRoom(
+                "blind-omok", "테스트 방", host,
+                RoomVisibility.PUBLIC, settings
+        );
+    }
+
+    @Test
+    void 공개방에_입장할_수_있다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+
+        assertEquals(2, room.getPlayers().size());
+        assertTrue(room.getPlayers().contains(guest));
+    }
+
+    @Test
+    void 올바른_초대_코드로_비공개방에_입장할_수_있다() {
+        Room room = service.createRoom(
+                "blind-omok", "비공개방", host,
+                RoomVisibility.PRIVATE, settings
+        );
+
+        service.joinRoom(
+                room.getRoomId(), guest, room.getInviteCode()
+        );
+
+        assertEquals(2, room.getPlayers().size());
+    }
+
+    @Test
+    void 잘못된_초대_코드로_입장할_수_없다() {
+        Room room = service.createRoom(
+                "blind-omok", "비공개방", host,
+                RoomVisibility.PRIVATE, settings
+        );
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.joinRoom(room.getRoomId(), guest, "WRONG")
+        );
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.joinRoom(room.getRoomId(), guest, null)
+        );
+
+        assertEquals(1, room.getPlayers().size());
+    }
+
+    @Test
+    void 동일한_플레이어는_중복_입장할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        assertThrows(IllegalStateException.class, () ->
+                service.joinRoom(room.getRoomId(), host, null)
+        );
+
+        assertEquals(1, room.getPlayers().size());
+    }
+
+    @Test
+    void 최대_인원을_초과하여_입장할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        RoomPlayer third =
+                new RoomPlayer("player-3", null, "세 번째 플레이어");
+
+        service.joinRoom(room.getRoomId(), guest, null);
+
+        assertThrows(IllegalStateException.class, () ->
+                service.joinRoom(room.getRoomId(), third, null)
+        );
+
+        assertEquals(2, room.getPlayers().size());
+    }
+
+    @Test
+    void 일반_참여자는_퇴장할_수_있다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.leaveRoom(room.getRoomId(), guest.playerId());
+
+        assertEquals(1, room.getPlayers().size());
+        assertFalse(room.getPlayers().contains(guest));
+        assertTrue(repository.existsById(room.getRoomId()));
+    }
+
+    @Test
+    void 참여하지_않은_플레이어는_퇴장할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.leaveRoom(room.getRoomId(), guest.playerId())
+        );
+
+        assertEquals(1, room.getPlayers().size());
+    }
+
+    @Test
+    void 방장이_퇴장하면_방이_삭제된다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.leaveRoom(room.getRoomId(), host.playerId());
+
+        assertFalse(repository.existsById(room.getRoomId()));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.getRoom(room.getRoomId())
+        );
+    }
+
+    @Test
+    void 동시에_입장해도_최대_인원을_초과하지_않는다() throws Exception {
+        Room room = createPublicRoomForTest();
+
+        RoomPlayer third =
+                new RoomPlayer("player-3", null, "세 번째 플레이어");
+
+        CyclicBarrier barrier = new CyclicBarrier(2);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Future<Boolean> first = executor.submit(() ->
+                    tryJoin(room, guest, barrier)
+            );
+
+            Future<Boolean> second = executor.submit(() ->
+                    tryJoin(room, third, barrier)
+            );
+
+            boolean firstJoined = first.get(10, TimeUnit.SECONDS);
+            boolean secondJoined = second.get(10, TimeUnit.SECONDS);
+
+            assertNotEquals(firstJoined, secondJoined);
+            assertEquals(2, room.getPlayers().size());
+        }
+    }
+
+    private boolean tryJoin(
+            Room room,
+            RoomPlayer player,
+            CyclicBarrier barrier
+    ) throws Exception {
+        barrier.await(5, TimeUnit.SECONDS);
+
+        try {
+            service.joinRoom(room.getRoomId(), player, null);
+            return true;
+        } catch (IllegalStateException e) {
+            assertEquals("대전방 인원이 가득 찼습니다.", e.getMessage());
+            return false;
+        }
     }
 }

@@ -75,7 +75,44 @@ public class Room {
         return inviteCode;
     }
 
-    public List<RoomPlayer> getPlayers() {
+    public synchronized void addPlayer(RoomPlayer player) {
+        Objects.requireNonNull(player);
+
+        if (status != RoomStatus.WAITING) {
+            throw new IllegalStateException("대기 중인 방에만 입장할 수 있습니다.");
+        }
+
+        if (players.stream().anyMatch(p ->
+                p.playerId().equals(player.playerId()))) {
+            throw new IllegalStateException("이미 참여 중인 플레이어입니다.");
+        }
+
+        if (players.size() >= 2) {
+            throw new IllegalStateException("대전방 인원이 가득 찼습니다.");
+        }
+
+        players.add(player);
+    }
+
+    public synchronized void removePlayer(String playerId) {
+        if (status != RoomStatus.WAITING) {
+            throw new IllegalStateException("대기 중인 방에서만 퇴장할 수 있습니다.");
+        }
+
+        if (hostPlayerId.equals(playerId)) {
+            throw new IllegalStateException("방장은 일반 퇴장 처리를 할 수 없습니다.");
+        }
+
+        boolean removed = players.removeIf(
+                player -> player.playerId().equals(playerId)
+        );
+
+        if (!removed) {
+            throw new IllegalArgumentException("참여 중인 플레이어가 아닙니다.");
+        }
+    }
+
+    public synchronized List<RoomPlayer> getPlayers() {
         return List.copyOf(players);
     }
 

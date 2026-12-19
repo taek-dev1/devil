@@ -1,9 +1,6 @@
 package com.example.devil.room.service;
 
-import com.example.devil.room.domain.Room;
-import com.example.devil.room.domain.RoomPlayer;
-import com.example.devil.room.domain.RoomSettings;
-import com.example.devil.room.domain.RoomVisibility;
+import com.example.devil.room.domain.*;
 import com.example.devil.room.repository.RoomRepository;
 import org.springframework.stereotype.Service;
 
@@ -72,5 +69,41 @@ public class RoomService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "존재하지 않는 대전방입니다."
                 ));
+    }
+
+    public synchronized Room joinRoom(
+            String roomId,
+            RoomPlayer player,
+            String inviteCode
+    ) {
+        Room room = getRoom(roomId);
+
+        if (room.getVisibility() == RoomVisibility.PRIVATE) {
+            if (!room.getInviteCode().equalsIgnoreCase(inviteCode)) {
+                throw new IllegalArgumentException("초대 코드가 일치하지 않습니다.");
+            }
+        }
+
+        room.addPlayer(player);
+
+        return room;
+    }
+
+    public synchronized void leaveRoom(
+            String roomId,
+            String playerId
+    ) {
+        Room room = getRoom(roomId);
+
+        if (room.getStatus() != RoomStatus.WAITING) {
+            throw new IllegalStateException("대기 중인 방에서만 퇴장할 수 있습니다.");
+        }
+
+        if (room.getHostPlayerId().equals(playerId)) {
+            roomRepository.deleteById(roomId);
+            return;
+        }
+
+        room.removePlayer(playerId);
     }
 }
