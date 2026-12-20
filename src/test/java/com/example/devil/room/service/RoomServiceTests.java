@@ -288,4 +288,137 @@ class RoomServiceTests {
             return false;
         }
     }
+
+    @Test
+    void 방장은_방_설정을_변경할_수_있다() {
+        Room room = createPublicRoomForTest();
+
+        RoomSettings newSettings =
+                new RoomSettings(TurnTimeLimit.THIRTY_SECONDS, false);
+
+        service.updateRoomSettings(
+                room.getRoomId(), host.playerId(), newSettings
+        );
+
+        assertEquals(newSettings, room.getSettings());
+    }
+
+    @Test
+    void 일반_참여자는_방_설정을_변경할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.updateRoomSettings(
+                        room.getRoomId(), guest.playerId(),
+                        new RoomSettings(TurnTimeLimit.THIRTY_SECONDS, false)
+                )
+        );
+
+        assertEquals(settings, room.getSettings());
+    }
+
+    @Test
+    void 플레이어가_두_명이면_방장이_게임을_시작할_수_있다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.startGame(room.getRoomId(), host.playerId());
+
+        assertEquals(RoomStatus.PLAYING, room.getStatus());
+    }
+
+    @Test
+    void 일반_참여자는_게임을_시작할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.startGame(room.getRoomId(), guest.playerId())
+        );
+
+        assertEquals(RoomStatus.WAITING, room.getStatus());
+    }
+
+    @Test
+    void 플레이어가_한_명이면_게임을_시작할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        assertThrows(IllegalStateException.class, () ->
+                service.startGame(room.getRoomId(), host.playerId())
+        );
+
+        assertEquals(RoomStatus.WAITING, room.getStatus());
+    }
+
+    @Test
+    void 이미_시작한_게임은_다시_시작할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.startGame(room.getRoomId(), host.playerId());
+
+        assertThrows(IllegalStateException.class, () ->
+                service.startGame(room.getRoomId(), host.playerId())
+        );
+    }
+
+    @Test
+    void 게임_시작_후에는_방_설정을_변경할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.startGame(room.getRoomId(), host.playerId());
+
+        assertThrows(IllegalStateException.class, () ->
+                service.updateRoomSettings(
+                        room.getRoomId(), host.playerId(),
+                        new RoomSettings(TurnTimeLimit.THIRTY_SECONDS, false)
+                )
+        );
+
+        assertEquals(settings, room.getSettings());
+    }
+
+    @Test
+    void 게임_진행_중에는_입장할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        RoomPlayer third =
+                new RoomPlayer("player-3", null, "세 번째 플레이어");
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.startGame(room.getRoomId(), host.playerId());
+
+        IllegalStateException exception =
+                assertThrows(IllegalStateException.class, () ->
+                        service.joinRoom(room.getRoomId(), third, null)
+                );
+
+        assertEquals(
+                "대기 중인 방에만 입장할 수 있습니다.",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void 게임_진행_중에는_일반_퇴장할_수_없다() {
+        Room room = createPublicRoomForTest();
+
+        service.joinRoom(room.getRoomId(), guest, null);
+        service.startGame(room.getRoomId(), host.playerId());
+
+        assertThrows(IllegalStateException.class, () ->
+                service.leaveRoom(room.getRoomId(), guest.playerId())
+        );
+
+        assertThrows(IllegalStateException.class, () ->
+                service.leaveRoom(room.getRoomId(), host.playerId())
+        );
+
+        assertEquals(2, room.getPlayers().size());
+        assertTrue(repository.existsById(room.getRoomId()));
+    }
 }

@@ -112,15 +112,46 @@ public class Room {
         }
     }
 
+    public synchronized void updateSettings(
+            String playerId,
+            RoomSettings newSettings
+    ) {
+        if (!hostPlayerId.equals(playerId)) {
+            throw new IllegalArgumentException("방장만 설정을 변경할 수 있습니다.");
+        }
+
+        if (status != RoomStatus.WAITING) {
+            throw new IllegalStateException("대기 중인 방에서만 설정을 변경할 수 있습니다.");
+        }
+
+        this.settings = Objects.requireNonNull(newSettings);
+    }
+
+    public synchronized void startGame(String playerId) {
+        if (!hostPlayerId.equals(playerId)) {
+            throw new IllegalArgumentException("방장만 게임을 시작할 수 있습니다.");
+        }
+
+        if (status != RoomStatus.WAITING) {
+            throw new IllegalStateException("대기 중인 방에서만 게임을 시작할 수 있습니다.");
+        }
+
+        if (players.size() != 2) {
+            throw new IllegalStateException("플레이어가 2명이어야 게임을 시작할 수 있습니다.");
+        }
+
+        this.status = RoomStatus.PLAYING;
+    }
+
     public synchronized List<RoomPlayer> getPlayers() {
         return List.copyOf(players);
     }
 
-    public RoomStatus getStatus() {
+    public synchronized RoomStatus getStatus() {
         return status;
     }
 
-    public RoomSettings getSettings() {
+    public synchronized RoomSettings getSettings() {
         return settings;
     }
 

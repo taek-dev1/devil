@@ -106,4 +106,27 @@ public class RoomService {
 
         room.removePlayer(playerId);
     }
+
+    public synchronized Room updateRoomSettings(
+            String roomId,
+            String playerId,
+            RoomSettings newSettings
+    ) {
+        Room room = getRoom(roomId);
+
+        room.updateSettings(playerId, newSettings);
+
+        return room;
+    }
+
+    public synchronized Room startGame(
+            String roomId,
+            String playerId
+    ) {
+        Room room = getRoom(roomId);
+
+        room.startGame(playerId);
+
+        return room;
+    }
 }
