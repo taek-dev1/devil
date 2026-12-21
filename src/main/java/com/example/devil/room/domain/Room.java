@@ -1,5 +1,7 @@
 package com.example.devil.room.domain;
 
+import com.example.devil.room.exception.RoomExceptions;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,16 +81,16 @@ public class Room {
         Objects.requireNonNull(player);
 
         if (status != RoomStatus.WAITING) {
-            throw new IllegalStateException("대기 중인 방에만 입장할 수 있습니다.");
+            throw new RoomExceptions.Conflict("대기 중인 방에만 입장할 수 있습니다.");
         }
 
         if (players.stream().anyMatch(p ->
                 p.playerId().equals(player.playerId()))) {
-            throw new IllegalStateException("이미 참여 중인 플레이어입니다.");
+            throw new RoomExceptions.Conflict("이미 참여 중인 플레이어입니다.");
         }
 
         if (players.size() >= 2) {
-            throw new IllegalStateException("대전방 인원이 가득 찼습니다.");
+            throw new RoomExceptions.Conflict("대전방 인원이 가득 찼습니다.");
         }
 
         players.add(player);
@@ -96,11 +98,11 @@ public class Room {
 
     public synchronized void removePlayer(String playerId) {
         if (status != RoomStatus.WAITING) {
-            throw new IllegalStateException("대기 중인 방에서만 퇴장할 수 있습니다.");
+            throw new RoomExceptions.Conflict("대기 중인 방에서만 퇴장할 수 있습니다.");
         }
 
         if (hostPlayerId.equals(playerId)) {
-            throw new IllegalStateException("방장은 일반 퇴장 처리를 할 수 없습니다.");
+            throw new RoomExceptions.Conflict("방장은 일반 퇴장 처리를 할 수 없습니다.");
         }
 
         boolean removed = players.removeIf(
@@ -108,7 +110,7 @@ public class Room {
         );
 
         if (!removed) {
-            throw new IllegalArgumentException("참여 중인 플레이어가 아닙니다.");
+            throw new RoomExceptions.Forbidden("참여 중인 플레이어가 아닙니다.");
         }
     }
 
@@ -117,11 +119,11 @@ public class Room {
             RoomSettings newSettings
     ) {
         if (!hostPlayerId.equals(playerId)) {
-            throw new IllegalArgumentException("방장만 설정을 변경할 수 있습니다.");
+            throw new RoomExceptions.Forbidden("방장만 설정을 변경할 수 있습니다.");
         }
 
         if (status != RoomStatus.WAITING) {
-            throw new IllegalStateException("대기 중인 방에서만 설정을 변경할 수 있습니다.");
+            throw new RoomExceptions.Conflict("대기 중인 방에서만 설정을 변경할 수 있습니다.");
         }
 
         this.settings = Objects.requireNonNull(newSettings);
@@ -129,15 +131,15 @@ public class Room {
 
     public synchronized void startGame(String playerId) {
         if (!hostPlayerId.equals(playerId)) {
-            throw new IllegalArgumentException("방장만 게임을 시작할 수 있습니다.");
+            throw new RoomExceptions.Forbidden("방장만 게임을 시작할 수 있습니다.");
         }
 
         if (status != RoomStatus.WAITING) {
-            throw new IllegalStateException("대기 중인 방에서만 게임을 시작할 수 있습니다.");
+            throw new RoomExceptions.Conflict("대기 중인 방에서만 게임을 시작할 수 있습니다.");
         }
 
         if (players.size() != 2) {
-            throw new IllegalStateException("플레이어가 2명이어야 게임을 시작할 수 있습니다.");
+            throw new RoomExceptions.Conflict("플레이어가 2명이어야 게임을 시작할 수 있습니다.");
         }
 
         this.status = RoomStatus.PLAYING;

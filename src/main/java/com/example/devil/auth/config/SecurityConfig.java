@@ -35,7 +35,18 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/error", "/oauth2/**", "/login/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/auth/me",
+                                "/api/auth/csrf",
+                                "/api/rooms",
+                                "/api/rooms/*").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/rooms",
+                                "/api/rooms/*/join",
+                                "/api/rooms/*/leave",
+                                "/api/rooms/*/start").permitAll()
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/rooms/*/settings").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth2 -> oauth2

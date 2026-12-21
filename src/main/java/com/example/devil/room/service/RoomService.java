@@ -1,6 +1,11 @@
 package com.example.devil.room.service;
 
-import com.example.devil.room.domain.*;
+import com.example.devil.room.domain.Room;
+import com.example.devil.room.domain.RoomPlayer;
+import com.example.devil.room.domain.RoomSettings;
+import com.example.devil.room.domain.RoomStatus;
+import com.example.devil.room.domain.RoomVisibility;
+import com.example.devil.room.exception.RoomExceptions;
 import com.example.devil.room.repository.RoomRepository;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +28,6 @@ public class RoomService {
             RoomVisibility visibility,
             RoomSettings settings
     ) {
-        // 1. 입력값 검증 (이번에 추가)
         if (gameId == null || gameId.isBlank()) {
             throw new IllegalArgumentException("게임 ID가 필요합니다.");
         }
@@ -32,7 +36,6 @@ public class RoomService {
             throw new IllegalArgumentException("방 이름이 필요합니다.");
         }
 
-        // 2. 초대 코드 생성
         String inviteCode = null;
 
         if (visibility == RoomVisibility.PRIVATE) {
@@ -42,7 +45,6 @@ public class RoomService {
                     .toUpperCase();
         }
 
-        // 3. 대전방 객체 생성
         Room room = new Room(
                 gameId,
                 roomName,
@@ -52,7 +54,6 @@ public class RoomService {
                 settings
         );
 
-        // 4. 대전방 저장 및 반환
         return roomRepository.save(room);
     }
 
@@ -66,7 +67,7 @@ public class RoomService {
 
     public Room getRoom(String roomId) {
         return roomRepository.findById(roomId)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new RoomExceptions.NotFound(
                         "존재하지 않는 대전방입니다."
                 ));
     }
@@ -80,7 +81,7 @@ public class RoomService {
 
         if (room.getVisibility() == RoomVisibility.PRIVATE) {
             if (!room.getInviteCode().equalsIgnoreCase(inviteCode)) {
-                throw new IllegalArgumentException("초대 코드가 일치하지 않습니다.");
+                throw new RoomExceptions.Forbidden("초대 코드가 일치하지 않습니다.");
             }
         }
 
@@ -95,8 +96,17 @@ public class RoomService {
     ) {
         Room room = getRoom(roomId);
 
+        if (room.getPlayers().stream().noneMatch(player ->
+                player.playerId().equals(playerId))) {
+            throw new RoomExceptions.Forbidden(
+                    "참여 중인 플레이어가 아닙니다."
+            );
+        }
+
         if (room.getStatus() != RoomStatus.WAITING) {
-            throw new IllegalStateException("대기 중인 방에서만 퇴장할 수 있습니다.");
+            throw new RoomExceptions.Conflict(
+                    "대기 중인 방에서만 퇴장할 수 있습니다."
+            );
         }
 
         if (room.getHostPlayerId().equals(playerId)) {
@@ -126,6 +136,23 @@ public class RoomService {
         Room room = getRoom(roomId);
 
         room.startGame(playerId);
+
+        return room;
+    }
+
+    public synchronized Room getRoomForPlayer(
+            String roomId,
+            String playerId
+    ) {
+        Room room = getRoom(roomId);
+
+        if (room.getVisibility() == RoomVisibility.PRIVATE
+                && room.getPlayers().stream().noneMatch(player ->
+                player.playerId().equals(playerId))) {
+            throw new RoomExceptions.Forbidden(
+                    "비공개방에 접근할 수 없습니다."
+            );
+        }
 
         return room;
     }
