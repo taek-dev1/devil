@@ -11,7 +11,10 @@ export const games = [
         image: blindOmokCover,
         imageAlt: '나무 오목판의 일부에 흑백과 다섯 가지 색의 돌이 놓인 모습',
         icon: Grid3X3,
-        availableModes: ['ai'],
+        availableModes: [
+            'ai',
+            ...(import.meta.env.DEV ? ['player'] : []),
+        ],
         features: ['15×15 오목판', 'AI 난이도 3단계', '착수 복기'],
         introduction: '돌의 색상만으로는 내 돌과 상대의 돌을 구분할 수 없는 기억력 전략 게임입니다.',
         rules: [

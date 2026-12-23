@@ -6,6 +6,7 @@ import { games } from '../data/games';
 import { getCategoryTone } from '../data/gameCategories';
 import BlindOmokPage from './blind-omok/BlindOmokPage';
 import './GamePages.css';
+import RoomListPage from './RoomListPage';
 
 const guideIcons = { instructions: ListChecks, victory: Target, hints: History };
 
@@ -117,6 +118,21 @@ export function GameDetailPage() {
 export function GameModePage({ mode }) {
     const game = useOutletContext();
 
+    if (game.id === 'blind-omok'
+        && mode.id === 'player'
+        && game.availableModes?.includes('player')) {
+        return (
+            <RoomListPage
+                game={game}
+                backLink={
+                    <BackLink to="..">
+                        게임 상세로 돌아가기
+                    </BackLink>
+                }
+            />
+        );
+    }
+
     if (game.id === 'blind-omok' && mode.id === 'ai') {
         return (
             <main className="page-content game-play-page">
@@ -124,7 +140,11 @@ export function GameModePage({ mode }) {
                     title={game.title}
                     modeTitle={mode.title}
                     rules={game.rules}
-                    backLink={<BackLink to="..">게임 상세로 돌아가기</BackLink>}
+                    backLink={
+                        <BackLink to="..">
+                            게임 상세로 돌아가기
+                        </BackLink>
+                    }
                 />
             </main>
         );
@@ -133,9 +153,14 @@ export function GameModePage({ mode }) {
     return (
         <main className="page-content game-page">
             <BackLink to="..">게임 상세로 돌아가기</BackLink>
+
             <section className="game-detail-section ui-card">
                 <h1>{game.title}</h1>
-                <p className="game-placeholder"><mode.Icon size={19} aria-hidden="true" />{mode.title}<small className="game-mode-badge">준비 중</small></p>
+                <p className="game-placeholder">
+                    <mode.Icon size={19} aria-hidden="true" />
+                    {mode.title}
+                    <small className="game-mode-badge">준비 중</small>
+                </p>
             </section>
         </main>
     );
