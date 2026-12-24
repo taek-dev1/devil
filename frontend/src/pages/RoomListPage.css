@@ -1,4 +1,4 @@
-.room-list-heading {
+﻿.room-list-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -70,4 +70,95 @@
 .room-list-notice {
     padding: 32px 20px;
     text-align: center;
+}
+
+.room-list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.room-entry-form {
+    display: grid;
+    gap: 18px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.room-entry-form h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.room-entry-form label {
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.room-entry-form input:not([type="checkbox"]),
+.room-entry-form select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #393740;
+    border-radius: 8px;
+    background: #201e25;
+    color: #eee;
+    font: inherit;
+}
+
+.room-entry-form .room-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.room-form-actions,
+.room-list-item-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.room-list-item-actions {
+    margin-top: 16px;
+}
+
+.room-action-error {
+    padding: 16px;
+    margin-bottom: 16px;
+    color: #f08080;
+}
+
+.room-joined-notice {
+    padding: 20px;
+    margin-bottom: 20px;
+    overflow-wrap: anywhere;
+}
+
+.room-joined-notice h2 {
+    margin-top: 0;
+    color: #52c98b;
+    font-size: 18px;
+}
+
+.room-joined-notice p {
+    margin: 8px 0;
+}
+
+@media (max-width: 600px) {
+    .room-list-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .room-list-actions {
+        width: 100%;
+    }
+
+    .room-entry-form {
+        padding: 16px;
+    }
 }

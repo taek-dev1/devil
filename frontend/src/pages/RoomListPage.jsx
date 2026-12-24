@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Plus, LockKeyhole } from 'lucide-react';
 import { roomApi } from '../api/roomApi';
+import {
+    CreateRoomForm,
+    PrivateRoomJoinForm,
+} from './RoomEntryForms';
 import './RoomListPage.css';
 
 const timeLabels = {
@@ -19,6 +23,11 @@ const statusLabels = {
 export default function RoomListPage({ game, backLink }) {
     const [refreshKey, setRefreshKey] = useState(0);
     const [result, setResult] = useState(null);
+
+    const [activeForm, setActiveForm] = useState(null);
+    const [pending, setPending] = useState(false);
+    const [actionError, setActionError] = useState(null);
+    const [joinedRoom, setJoinedRoom] = useState(null);
 
     const gameId = game.id;
     const requestKey = `${gameId}:${refreshKey}`;
@@ -50,6 +59,40 @@ export default function RoomListPage({ game, backLink }) {
         return () => controller.abort();
     }, [gameId, requestKey]);
 
+    const openForm = (form) => {
+        setActionError(null);
+        setActiveForm(form);
+    };
+
+    const performAction = async (action) => {
+        if (pending) return;
+
+        setPending(true);
+        setActionError(null);
+
+        try {
+            const room = await action();
+
+            setJoinedRoom(room);
+            setActiveForm(null);
+            setRefreshKey((key) => key + 1);
+        } catch (error) {
+            setActionError(
+                error.message || '요청에 실패했습니다.'
+            );
+        } finally {
+            setPending(false);
+        }
+    };
+
+    const handleCreate = (data) => {
+        return performAction(() => roomApi.create(data));
+    };
+
+    const handleJoin = (roomId, inviteCode = null) => {
+        return performAction(() => roomApi.join(roomId, inviteCode));
+    };
+
     return (
         <main className="page-content game-page room-list-page">
             {backLink}
@@ -60,16 +103,75 @@ export default function RoomListPage({ game, backLink }) {
                     <p>대전방 목록</p>
                 </div>
 
-                <button
-                    className="ui-button"
-                    type="button"
-                    disabled={loading}
-                    onClick={() => setRefreshKey((key) => key + 1)}
-                >
-                    <RefreshCw size={16} />
-                    새로고침
-                </button>
+                <div className="room-list-actions">
+                    <button
+                        className="ui-button"
+                        type="button"
+                        disabled={pending}
+                        onClick={() => openForm('create')}
+                    >
+                        <Plus size={16} />
+                        방 만들기
+                    </button>
+
+                    <button
+                        className="ui-button"
+                        type="button"
+                        disabled={pending}
+                        onClick={() => openForm('private')}
+                    >
+                        <LockKeyhole size={16} />
+                        비공개방 입장
+                    </button>
+
+                    <button
+                        className="ui-button"
+                        type="button"
+                        disabled={loading || pending}
+                        onClick={() => setRefreshKey((key) => key + 1)}
+                    >
+                        <RefreshCw size={16} />
+                        새로고침
+                    </button>
+                </div>
             </div>
+
+            {activeForm === 'create' && (
+                <CreateRoomForm
+                    gameId={gameId}
+                    pending={pending}
+                    onCreate={handleCreate}
+                    onCancel={() => setActiveForm(null)}
+                />
+            )}
+
+            {activeForm === 'private' && (
+                <PrivateRoomJoinForm
+                    pending={pending}
+                    onJoin={handleJoin}
+                    onCancel={() => setActiveForm(null)}
+                />
+            )}
+
+            {actionError && (
+                <p className="ui-card room-action-error" role="alert">
+                    {actionError}
+                </p>
+            )}
+
+            {joinedRoom && (
+                <section className="ui-card room-joined-notice">
+                    <h2>대전방 참여 완료</h2>
+                    <p>{joinedRoom.roomName}</p>
+
+                    {joinedRoom.inviteCode && (
+                        <>
+                            <p>방 ID: {joinedRoom.roomId}</p>
+                            <p>초대 코드: {joinedRoom.inviteCode}</p>
+                        </>
+                    )}
+                </section>
+            )}
 
             {loading ? (
                 <p className="ui-card room-list-notice" role="status">
@@ -109,6 +211,28 @@ export default function RoomListPage({ game, backLink }) {
                                 <span>
                                     힌트 {room.settings.hintEnabled ? 'ON' : 'OFF'}
                                 </span>
+                            </div>
+
+                            <div className="room-list-item-actions">
+                                <button
+                                    className="ui-button"
+                                    type="button"
+                                    disabled={
+                                        pending ||
+                                        room.joined ||
+                                        room.status !== 'WAITING' ||
+                                        room.players.length >= 2
+                                    }
+                                    onClick={() => handleJoin(room.roomId)}
+                                >
+                                    {room.joined
+                                        ? '참여 중'
+                                        : room.players.length >= 2
+                                            ? '입장 불가'
+                                            : room.status !== 'WAITING'
+                                                ? '입장 불가'
+                                                : '입장하기'}
+                                </button>
                             </div>
                         </article>
                     ))}
