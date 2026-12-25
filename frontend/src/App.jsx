@@ -9,6 +9,7 @@ import { games } from './data/games';
 import { getCategoryTone } from './data/gameCategories';
 import { playModes } from './data/playModes';
 import { GameDetailPage, GameModePage, GameRoute, NotFoundPage } from './pages/GamePages';
+import RoomDetailPage from './pages/RoomDetailPage';
 
 function App() {
     const [user, setUser] = useState(null);
@@ -173,8 +174,15 @@ function App() {
             />
             <Routes>
                 <Route path="/" element={gameList} />
+
                 <Route path="/games/:gameId" element={<GameRoute />}>
                     <Route index element={<GameDetailPage />} />
+
+                    <Route
+                        path="rooms/:roomId"
+                        element={<RoomDetailPage />}
+                    />
+
                     {playModes.map((mode) => (
                         <Route
                             key={mode.id}
@@ -183,6 +191,7 @@ function App() {
                         />
                     ))}
                 </Route>
+
                 <Route path="*" element={<NotFoundPage />} />
             </Routes>
         </>

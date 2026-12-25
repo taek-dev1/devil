@@ -6,6 +6,7 @@ import {
     PrivateRoomJoinForm,
 } from './RoomEntryForms';
 import './RoomListPage.css';
+import { useNavigate } from 'react-router';
 
 const timeLabels = {
     THIRTY_SECONDS: '30초',
@@ -27,8 +28,11 @@ export default function RoomListPage({ game, backLink }) {
     const [activeForm, setActiveForm] = useState(null);
     const [pending, setPending] = useState(false);
     const [actionError, setActionError] = useState(null);
-    const [joinedRoom, setJoinedRoom] = useState(null);
+    const navigate = useNavigate();
 
+    const openRoom = (roomId) => {
+        navigate(`/games/${game.id}/rooms/${roomId}`);
+    };
     const gameId = game.id;
     const requestKey = `${gameId}:${refreshKey}`;
     const loading = result?.key !== requestKey;
@@ -73,9 +77,7 @@ export default function RoomListPage({ game, backLink }) {
         try {
             const room = await action();
 
-            setJoinedRoom(room);
-            setActiveForm(null);
-            setRefreshKey((key) => key + 1);
+            openRoom(room.roomId);
         } catch (error) {
             setActionError(
                 error.message || '요청에 실패했습니다.'
@@ -159,20 +161,6 @@ export default function RoomListPage({ game, backLink }) {
                 </p>
             )}
 
-            {joinedRoom && (
-                <section className="ui-card room-joined-notice">
-                    <h2>대전방 참여 완료</h2>
-                    <p>{joinedRoom.roomName}</p>
-
-                    {joinedRoom.inviteCode && (
-                        <>
-                            <p>방 ID: {joinedRoom.roomId}</p>
-                            <p>초대 코드: {joinedRoom.inviteCode}</p>
-                        </>
-                    )}
-                </section>
-            )}
-
             {loading ? (
                 <p className="ui-card room-list-notice" role="status">
                     대전방을 불러오는 중입니다.
@@ -219,19 +207,24 @@ export default function RoomListPage({ game, backLink }) {
                                     type="button"
                                     disabled={
                                         pending ||
-                                        room.joined ||
-                                        room.status !== 'WAITING' ||
-                                        room.players.length >= 2
+                                        (!room.joined && (
+                                            room.status !== 'WAITING' ||
+                                            room.players.length >= 2
+                                        ))
                                     }
-                                    onClick={() => handleJoin(room.roomId)}
+                                    onClick={() => {
+                                        if (room.joined) {
+                                            openRoom(room.roomId);
+                                        } else {
+                                            handleJoin(room.roomId);
+                                        }
+                                    }}
                                 >
                                     {room.joined
-                                        ? '참여 중'
-                                        : room.players.length >= 2
+                                        ? '방으로 이동'
+                                        : room.status !== 'WAITING' || room.players.length >= 2
                                             ? '입장 불가'
-                                            : room.status !== 'WAITING'
-                                                ? '입장 불가'
-                                                : '입장하기'}
+                                            : '입장하기'}
                                 </button>
                             </div>
                         </article>
