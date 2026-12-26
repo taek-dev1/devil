@@ -31,6 +31,7 @@ export default function RoomDetailPage() {
     const [result, setResult] = useState(null);
     const [leaving, setLeaving] = useState(false);
     const [leaveError, setLeaveError] = useState(null);
+    const [inviteCopyStatus, setInviteCopyStatus] = useState(null);
 
     const enabled = game.id === 'blind-omok'
         && game.availableModes?.includes('player');
@@ -73,6 +74,17 @@ export default function RoomDetailPage() {
         && room?.roomId === roomId
         && room?.joined
         && room.gameId === game.id;
+    const inviteLink =
+        `${window.location.origin}${listPath}?invite=${encodeURIComponent(roomId)}`;
+
+    const handleCopyInviteLink = async () => {
+        try {
+            await navigator.clipboard.writeText(inviteLink);
+            setInviteCopyStatus('success');
+        } catch {
+            setInviteCopyStatus('failed');
+        }
+    };
 
     const handleLeave = async () => {
         if (
@@ -199,8 +211,32 @@ export default function RoomDetailPage() {
 
                         {room.host && room.inviteCode && (
                             <>
-                                <p>방 ID: {room.roomId}</p>
                                 <p>초대 코드: {room.inviteCode}</p>
+
+                                <button
+                                    className="ui-button"
+                                    type="button"
+                                    onClick={handleCopyInviteLink}
+                                >
+                                    초대 링크 복사
+                                </button>
+
+                                {inviteCopyStatus === 'success' && (
+                                    <p role="status">초대 링크가 복사되었습니다.</p>
+                                )}
+
+                                {inviteCopyStatus === 'failed' && (
+                                    <>
+                                        <p>아래 링크를 직접 복사해 주세요.</p>
+                                        <input
+                                            aria-label="초대 링크"
+                                            value={inviteLink}
+                                            readOnly
+                                            onFocus={(event) => event.target.select()}
+                                            style={{ width: '100%' }}
+                                        />
+                                    </>
+                                )}
                             </>
                         )}
                     </section>

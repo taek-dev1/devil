@@ -6,7 +6,7 @@ import {
     PrivateRoomJoinForm,
 } from './RoomEntryForms';
 import './RoomListPage.css';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 const timeLabels = {
     THIRTY_SECONDS: '30초',
@@ -29,6 +29,10 @@ export default function RoomListPage({ game, backLink }) {
     const [pending, setPending] = useState(false);
     const [actionError, setActionError] = useState(null);
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const inviteRoomId = searchParams.get('invite')?.trim() || '';
+    const displayedForm = inviteRoomId ? 'private' : activeForm;
 
     const openRoom = (roomId) => {
         navigate(`/games/${game.id}/rooms/${roomId}`);
@@ -63,9 +67,25 @@ export default function RoomListPage({ game, backLink }) {
         return () => controller.abort();
     }, [gameId, requestKey]);
 
+    const clearInvite = () => {
+        if (!searchParams.has('invite')) return;
+
+        const next = new URLSearchParams(searchParams);
+        next.delete('invite');
+
+        setSearchParams(next, { replace: true });
+    };
+
     const openForm = (form) => {
+        clearInvite();
         setActionError(null);
         setActiveForm(form);
+    };
+
+    const closeForm = () => {
+        clearInvite();
+        setActionError(null);
+        setActiveForm(null);
     };
 
     const performAction = async (action) => {
@@ -138,20 +158,21 @@ export default function RoomListPage({ game, backLink }) {
                 </div>
             </div>
 
-            {activeForm === 'create' && (
+            {displayedForm === 'create' && (
                 <CreateRoomForm
                     gameId={gameId}
                     pending={pending}
                     onCreate={handleCreate}
-                    onCancel={() => setActiveForm(null)}
+                    onCancel={closeForm}
                 />
             )}
 
-            {activeForm === 'private' && (
+            {displayedForm === 'private' && (
                 <PrivateRoomJoinForm
+                    inviteRoomId={inviteRoomId}
                     pending={pending}
                     onJoin={handleJoin}
-                    onCancel={() => setActiveForm(null)}
+                    onCancel={closeForm}
                 />
             )}
 

@@ -82,15 +82,19 @@ export function CreateRoomForm({ gameId, pending, onCreate, onCancel }) {
         </form>
     );
 }
-
-export function PrivateRoomJoinForm({ pending, onJoin, onCancel }) {
+export function PrivateRoomJoinForm({
+                                        inviteRoomId = '',
+                                        pending,
+                                        onJoin,
+                                        onCancel,
+                                    }) {
     const handleSubmit = (event) => {
         event.preventDefault();
 
         const form = new FormData(event.currentTarget);
 
         onJoin(
-            form.get('roomId').trim(),
+            inviteRoomId || form.get('roomId').trim(),
             form.get('inviteCode').trim()
         );
     };
@@ -102,14 +106,16 @@ export function PrivateRoomJoinForm({ pending, onJoin, onCancel }) {
         >
             <h2>비공개방 입장</h2>
 
-            <label>
-                방 ID
-                <input
-                    name="roomId"
-                    placeholder="방 ID를 입력하세요"
-                    required
-                />
-            </label>
+            {!inviteRoomId && (
+                <label>
+                    방 ID
+                    <input
+                        name="roomId"
+                        placeholder="방 ID를 입력하세요"
+                        required
+                    />
+                </label>
+            )}
 
             <label>
                 초대 코드
