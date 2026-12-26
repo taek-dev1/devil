@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useOutletContext, useParams } from 'react-router';
+import {
+    Link,
+    useNavigate,
+    useOutletContext,
+    useParams,
+} from 'react-router';
 import { RefreshCw } from 'lucide-react';
 import { roomApi } from '../api/roomApi';
 import './RoomListPage.css';
@@ -20,13 +25,17 @@ const statusLabels = {
 export default function RoomDetailPage() {
     const game = useOutletContext();
     const { roomId } = useParams();
+    const navigate = useNavigate();
 
     const [refreshKey, setRefreshKey] = useState(0);
     const [result, setResult] = useState(null);
+    const [leaving, setLeaving] = useState(false);
+    const [leaveError, setLeaveError] = useState(null);
 
     const enabled = game.id === 'blind-omok'
         && game.availableModes?.includes('player');
 
+    const listPath = `/games/${game.id}/rooms`;
     const requestKey = `${roomId}:${refreshKey}`;
     const loading = result?.key !== requestKey;
 
@@ -60,14 +69,66 @@ export default function RoomDetailPage() {
 
     const room = result?.room;
 
+    const joined = enabled
+        && room?.roomId === roomId
+        && room?.joined
+        && room.gameId === game.id;
+
+    const handleLeave = async () => {
+        if (
+            leaving ||
+            loading ||
+            !joined ||
+            room.status !== 'WAITING'
+        ) return;
+
+        if (room.host) {
+            const confirmed = window.confirm(
+                '방장이 나가면 대전방이 삭제됩니다. 나가시겠습니까?'
+            );
+
+            if (!confirmed) return;
+        }
+
+        setLeaving(true);
+        setLeaveError(null);
+
+        try {
+            await roomApi.leave(roomId);
+
+            navigate(listPath, { replace: true });
+        } catch (error) {
+            setLeaveError(
+                error.message || '대전방 퇴장에 실패했습니다.'
+            );
+        } finally {
+            setLeaving(false);
+        }
+    };
+
     return (
         <main className="page-content game-page">
-            <Link
-                className="ui-button game-back-link"
-                to={`/games/${game.id}/rooms`}
-            >
-                대전방 목록 보기
-            </Link>
+            {joined ? (
+                <button
+                    className="ui-button game-back-link"
+                    type="button"
+                    disabled={
+                        loading ||
+                        leaving ||
+                        room.status !== 'WAITING'
+                    }
+                    onClick={handleLeave}
+                >
+                    {leaving ? '나가는 중...' : '대전방 나가기'}
+                </button>
+            ) : (
+                <Link
+                    className="ui-button game-back-link"
+                    to={listPath}
+                >
+                    대전방 목록 보기
+                </Link>
+            )}
 
             <div className="room-list-heading">
                 <div>
@@ -78,13 +139,19 @@ export default function RoomDetailPage() {
                 <button
                     className="ui-button"
                     type="button"
-                    disabled={!enabled || loading}
+                    disabled={!enabled || loading || leaving}
                     onClick={() => setRefreshKey((key) => key + 1)}
                 >
                     <RefreshCw size={16} />
                     새로고침
                 </button>
             </div>
+
+            {leaveError && (
+                <p className="ui-card room-action-error" role="alert">
+                    {leaveError}
+                </p>
+            )}
 
             {!enabled ? (
                 <p className="ui-card room-list-notice">
@@ -98,7 +165,7 @@ export default function RoomDetailPage() {
                 <p className="ui-card room-list-notice" role="alert">
                     {result.error}
                 </p>
-            ) : !room.joined || room.gameId !== game.id ? (
+            ) : !joined ? (
                 <p className="ui-card room-list-notice">
                     참여 중인 대전방이 아닙니다.
                 </p>
