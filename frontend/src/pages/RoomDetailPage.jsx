@@ -32,6 +32,9 @@ export default function RoomDetailPage() {
     const [leaving, setLeaving] = useState(false);
     const [leaveError, setLeaveError] = useState(null);
     const [inviteCopyStatus, setInviteCopyStatus] = useState(null);
+    const [editingSettings, setEditingSettings] = useState(false);
+    const [savingSettings, setSavingSettings] = useState(false);
+    const [settingsError, setSettingsError] = useState(null);
 
     const enabled = game.id === 'blind-omok'
         && game.availableModes?.includes('player');
@@ -86,9 +89,44 @@ export default function RoomDetailPage() {
         }
     };
 
+    const canEditSettings = joined
+        && !loading
+        && room.host
+        && room.status === 'WAITING';
+
+    const handleUpdateSettings = async (event) => {
+        event.preventDefault();
+
+        if (!canEditSettings || savingSettings || leaving) return;
+
+        const form = new FormData(event.currentTarget);
+
+        const settings = {
+            turnTimeLimit: form.get('turnTimeLimit'),
+            hintEnabled: form.get('hintEnabled') === 'on',
+        };
+
+        setSavingSettings(true);
+        setSettingsError(null);
+
+        try {
+            await roomApi.updateSettings(roomId, settings);
+
+            setEditingSettings(false);
+            setRefreshKey((key) => key + 1);
+        } catch (error) {
+            setSettingsError(
+                error.message || '설정 변경에 실패했습니다.'
+            );
+        } finally {
+            setSavingSettings(false);
+        }
+    };
+
     const handleLeave = async () => {
         if (
             leaving ||
+            savingSettings ||
             loading ||
             !joined ||
             room.status !== 'WAITING'
@@ -127,6 +165,7 @@ export default function RoomDetailPage() {
                     disabled={
                         loading ||
                         leaving ||
+                        savingSettings ||
                         room.status !== 'WAITING'
                     }
                     onClick={handleLeave}
@@ -151,7 +190,7 @@ export default function RoomDetailPage() {
                 <button
                     className="ui-button"
                     type="button"
-                    disabled={!enabled || loading || leaving}
+                    disabled={!enabled || loading || leaving || savingSettings}
                     onClick={() => setRefreshKey((key) => key + 1)}
                 >
                     <RefreshCw size={16} />
@@ -209,6 +248,20 @@ export default function RoomDetailPage() {
                             </span>
                         </div>
 
+                        {canEditSettings && !editingSettings && (
+                            <button
+                                className="ui-button"
+                                type="button"
+                                disabled={leaving || savingSettings}
+                                onClick={() => {
+                                    setSettingsError(null);
+                                    setEditingSettings(true);
+                                }}
+                            >
+                                설정 변경
+                            </button>
+                        )}
+
                         {room.host && room.inviteCode && (
                             <>
                                 <p>초대 코드: {room.inviteCode}</p>
@@ -240,6 +293,68 @@ export default function RoomDetailPage() {
                             </>
                         )}
                     </section>
+
+                    {canEditSettings && editingSettings && (
+                        <form
+                            className="ui-card room-entry-form"
+                            onSubmit={handleUpdateSettings}
+                        >
+                            <h2>대전방 설정 변경</h2>
+
+                            <label>
+                                턴 제한시간
+                                <select
+                                    name="turnTimeLimit"
+                                    defaultValue={room.settings.turnTimeLimit}
+                                    disabled={savingSettings}
+                                >
+                                    {Object.entries(timeLabels).map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="room-checkbox">
+                                <input
+                                    type="checkbox"
+                                    name="hintEnabled"
+                                    defaultChecked={room.settings.hintEnabled}
+                                    disabled={savingSettings}
+                                />
+                                힌트 사용
+                            </label>
+
+                            {settingsError && (
+                                <p className="room-action-error" role="alert">
+                                    {settingsError}
+                                </p>
+                            )}
+
+                            <div className="room-form-actions">
+                                <button
+                                    className="ui-button"
+                                    type="button"
+                                    disabled={savingSettings}
+                                    onClick={() => {
+                                        setEditingSettings(false);
+                                        setSettingsError(null);
+                                    }}
+                                >
+                                    취소
+                                </button>
+
+                                <button
+                                    className="ui-button"
+                                    type="submit"
+                                    disabled={savingSettings || leaving}
+                                >
+                                    {savingSettings ? '저장 중...' : '저장하기'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
 
                     <section className="ui-card room-list-item">
                         <h2>참여자 {room.players.length}/2</h2>
