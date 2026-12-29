@@ -35,6 +35,8 @@ export default function RoomDetailPage() {
     const [editingSettings, setEditingSettings] = useState(false);
     const [savingSettings, setSavingSettings] = useState(false);
     const [settingsError, setSettingsError] = useState(null);
+    const [startingGame, setStartingGame] = useState(false);
+    const [startError, setStartError] = useState(null);
 
     const enabled = game.id === 'blind-omok'
         && game.availableModes?.includes('player');
@@ -97,7 +99,12 @@ export default function RoomDetailPage() {
     const handleUpdateSettings = async (event) => {
         event.preventDefault();
 
-        if (!canEditSettings || savingSettings || leaving) return;
+        if (
+            !canEditSettings ||
+            savingSettings ||
+            leaving ||
+            startingGame
+        ) return;
 
         const form = new FormData(event.currentTarget);
 
@@ -123,10 +130,42 @@ export default function RoomDetailPage() {
         }
     };
 
+    const canStartGame = joined
+        && !loading
+        && room.host
+        && room.status === 'WAITING'
+        && room.players.length === 2;
+
+    const handleStartGame = async () => {
+        if (
+            !canStartGame ||
+            startingGame ||
+            leaving ||
+            savingSettings ||
+            editingSettings
+        ) return;
+
+        setStartingGame(true);
+        setStartError(null);
+
+        try {
+            await roomApi.start(roomId);
+
+            setRefreshKey((key) => key + 1);
+        } catch (error) {
+            setStartError(
+                error.message || '게임 시작에 실패했습니다.'
+            );
+        } finally {
+            setStartingGame(false);
+        }
+    };
+
     const handleLeave = async () => {
         if (
             leaving ||
             savingSettings ||
+            startingGame ||
             loading ||
             !joined ||
             room.status !== 'WAITING'
@@ -166,6 +205,7 @@ export default function RoomDetailPage() {
                         loading ||
                         leaving ||
                         savingSettings ||
+                        startingGame ||
                         room.status !== 'WAITING'
                     }
                     onClick={handleLeave}
@@ -190,7 +230,7 @@ export default function RoomDetailPage() {
                 <button
                     className="ui-button"
                     type="button"
-                    disabled={!enabled || loading || leaving || savingSettings}
+                    disabled={!enabled || loading || leaving || savingSettings || startingGame}
                     onClick={() => setRefreshKey((key) => key + 1)}
                 >
                     <RefreshCw size={16} />
@@ -252,7 +292,7 @@ export default function RoomDetailPage() {
                             <button
                                 className="ui-button"
                                 type="button"
-                                disabled={leaving || savingSettings}
+                                disabled={leaving || savingSettings || startingGame}
                                 onClick={() => {
                                     setSettingsError(null);
                                     setEditingSettings(true);
@@ -370,6 +410,34 @@ export default function RoomDetailPage() {
 
                         {room.players.length < 2 && (
                             <p>상대방 입장 대기 중...</p>
+                        )}
+                        {room.host && room.status === 'WAITING' && (
+                            <button
+                                className="ui-button"
+                                type="button"
+                                disabled={
+                                    !canStartGame ||
+                                    startingGame ||
+                                    leaving ||
+                                    savingSettings ||
+                                    editingSettings
+                                }
+                                onClick={handleStartGame}
+                            >
+                                {startingGame ? '시작 중...' : '게임 시작'}
+                            </button>
+                        )}
+
+                        {room.status === 'PLAYING' && (
+                            <p role="status">
+                                게임이 시작되었습니다.
+                            </p>
+                        )}
+
+                        {startError && (
+                            <p className="room-action-error" role="alert">
+                                {startError}
+                            </p>
                         )}
                     </section>
                 </div>
