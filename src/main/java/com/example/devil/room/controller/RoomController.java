@@ -5,7 +5,9 @@ import com.example.devil.room.domain.RoomPlayer;
 import com.example.devil.room.dto.*;
 import com.example.devil.room.service.RoomPlayerResolver;
 import com.example.devil.room.service.RoomService;
+import com.example.devil.room.websocket.RoomChangedEvent;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -19,13 +21,16 @@ public class RoomController {
 
     private final RoomService roomService;
     private final RoomPlayerResolver playerResolver;
+    private final ApplicationEventPublisher eventPublisher;
 
     public RoomController(
             RoomService roomService,
-            RoomPlayerResolver playerResolver
+            RoomPlayerResolver playerResolver,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.roomService = roomService;
         this.playerResolver = playerResolver;
+        this.eventPublisher = eventPublisher;
     }
 
     @PostMapping
@@ -103,6 +108,8 @@ public class RoomController {
                 roomId, player, inviteCode
         );
 
+        eventPublisher.publishEvent(new RoomChangedEvent(roomId));
+
         return RoomResponse.from(room, player.playerId());
     }
 
@@ -116,6 +123,8 @@ public class RoomController {
         RoomPlayer player = playerResolver.resolve(oidcUser, session);
 
         roomService.leaveRoom(roomId, player.playerId());
+
+        eventPublisher.publishEvent(new RoomChangedEvent(roomId));
     }
 
     @PatchMapping("/{roomId}/settings")
@@ -133,6 +142,8 @@ public class RoomController {
                 request.toDomain()
         );
 
+        eventPublisher.publishEvent(new RoomChangedEvent(roomId));
+
         return RoomResponse.from(room, player.playerId());
     }
 
@@ -147,6 +158,8 @@ public class RoomController {
         Room room = roomService.startGame(
                 roomId, player.playerId()
         );
+
+        eventPublisher.publishEvent(new RoomChangedEvent(roomId));
 
         return RoomResponse.from(room, player.playerId());
     }
