@@ -39,7 +39,8 @@ public class SecurityConfig {
                                 "/api/auth/me",
                                 "/api/auth/csrf",
                                 "/api/rooms",
-                                "/api/rooms/*").permitAll()
+                                "/api/rooms/*",
+                                "/ws/rooms/*").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/rooms",
                                 "/api/rooms/*/join",
