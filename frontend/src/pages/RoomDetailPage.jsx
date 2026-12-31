@@ -43,8 +43,17 @@ export default function RoomDetailPage() {
 
     const listPath = `/games/${game.id}/rooms`;
     const requestKey = `${roomId}:${refreshKey}`;
-    const loading = result?.key !== requestKey;
 
+    const currentResult = result?.roomId === roomId
+        ? result
+        : null;
+
+    const loading = currentResult === null;
+
+    const refreshing = !loading
+        && currentResult.key !== requestKey;
+
+    // 대전방 정보 조회
     useEffect(() => {
         if (!enabled) return;
 
@@ -55,6 +64,7 @@ export default function RoomDetailPage() {
                 if (!controller.signal.aborted) {
                     setResult({
                         key: requestKey,
+                        roomId,
                         room,
                         error: null,
                     });
@@ -64,6 +74,7 @@ export default function RoomDetailPage() {
                 if (!controller.signal.aborted) {
                     setResult({
                         key: requestKey,
+                        roomId,
                         room: null,
                         error: error.message,
                     });
@@ -73,12 +84,69 @@ export default function RoomDetailPage() {
         return () => controller.abort();
     }, [enabled, roomId, requestKey]);
 
-    const room = result?.room;
+    const room = currentResult?.room;
 
-    const joined = enabled
+    const joined = Boolean(
+        enabled
         && room?.roomId === roomId
         && room?.joined
-        && room.gameId === game.id;
+        && room.gameId === game.id
+    );
+
+    // WebSocket 연결 및 대전방 변경 알림 수신
+    useEffect(() => {
+        if (!joined) return;
+
+        const protocol = window.location.protocol === 'https:'
+            ? 'wss:'
+            : 'ws:';
+
+        const socket = new WebSocket(
+            `${protocol}//${window.location.host}/ws/rooms/${encodeURIComponent(roomId)}`
+        );
+
+        let disposed = false;
+
+        socket.onmessage = (event) => {
+            if (disposed) return;
+
+            try {
+                const message = JSON.parse(event.data);
+
+                if (
+                    message.type === 'CONNECTED' ||
+                    message.type === 'ROOM_CHANGED'
+                ) {
+                    setRefreshKey((key) => key + 1);
+                }
+            } catch {
+                console.warn('WebSocket 메시지를 읽을 수 없습니다.');
+            }
+        };
+
+        socket.onerror = () => {
+            if (!disposed) {
+                console.warn('대전방 실시간 연결에 실패했습니다.');
+            }
+        };
+
+        socket.onclose = () => {
+            if (!disposed) {
+                setRefreshKey((key) => key + 1);
+            }
+        };
+
+        return () => {
+            disposed = true;
+
+            socket.onmessage = null;
+            socket.onerror = null;
+            socket.onclose = null;
+
+            socket.close();
+        };
+    }, [joined, roomId]);
+
     const inviteLink =
         `${window.location.origin}${listPath}?invite=${encodeURIComponent(roomId)}`;
 
@@ -92,7 +160,6 @@ export default function RoomDetailPage() {
     };
 
     const canEditSettings = joined
-        && !loading
         && room.host
         && room.status === 'WAITING';
 
@@ -101,6 +168,7 @@ export default function RoomDetailPage() {
 
         if (
             !canEditSettings ||
+            refreshing ||
             savingSettings ||
             leaving ||
             startingGame
@@ -131,7 +199,7 @@ export default function RoomDetailPage() {
     };
 
     const canStartGame = joined
-        && !loading
+        && !refreshing
         && room.host
         && room.status === 'WAITING'
         && room.players.length === 2;
@@ -167,6 +235,7 @@ export default function RoomDetailPage() {
             savingSettings ||
             startingGame ||
             loading ||
+            refreshing ||
             !joined ||
             room.status !== 'WAITING'
         ) return;
@@ -203,6 +272,7 @@ export default function RoomDetailPage() {
                     type="button"
                     disabled={
                         loading ||
+                        refreshing ||
                         leaving ||
                         savingSettings ||
                         startingGame ||
@@ -230,7 +300,14 @@ export default function RoomDetailPage() {
                 <button
                     className="ui-button"
                     type="button"
-                    disabled={!enabled || loading || leaving || savingSettings || startingGame}
+                    disabled={
+                        !enabled ||
+                        loading ||
+                        refreshing ||
+                        leaving ||
+                        savingSettings ||
+                        startingGame
+                    }
                     onClick={() => setRefreshKey((key) => key + 1)}
                 >
                     <RefreshCw size={16} />
@@ -252,9 +329,9 @@ export default function RoomDetailPage() {
                 <p className="ui-card room-list-notice">
                     대전방 정보를 불러오는 중입니다.
                 </p>
-            ) : result.error ? (
+            ) : currentResult.error ? (
                 <p className="ui-card room-list-notice" role="alert">
-                    {result.error}
+                    {currentResult.error}
                 </p>
             ) : !joined ? (
                 <p className="ui-card room-list-notice">
@@ -292,7 +369,12 @@ export default function RoomDetailPage() {
                             <button
                                 className="ui-button"
                                 type="button"
-                                disabled={leaving || savingSettings || startingGame}
+                                disabled={
+                                    refreshing ||
+                                    leaving ||
+                                    savingSettings ||
+                                    startingGame
+                                }
                                 onClick={() => {
                                     setSettingsError(null);
                                     setEditingSettings(true);
@@ -315,7 +397,9 @@ export default function RoomDetailPage() {
                                 </button>
 
                                 {inviteCopyStatus === 'success' && (
-                                    <p role="status">초대 링크가 복사되었습니다.</p>
+                                    <p role="status">
+                                        초대 링크가 복사되었습니다.
+                                    </p>
                                 )}
 
                                 {inviteCopyStatus === 'failed' && (
@@ -388,7 +472,11 @@ export default function RoomDetailPage() {
                                 <button
                                     className="ui-button"
                                     type="submit"
-                                    disabled={savingSettings || leaving}
+                                    disabled={
+                                        refreshing ||
+                                        savingSettings ||
+                                        leaving
+                                    }
                                 >
                                     {savingSettings ? '저장 중...' : '저장하기'}
                                 </button>
@@ -411,6 +499,7 @@ export default function RoomDetailPage() {
                         {room.players.length < 2 && (
                             <p>상대방 입장 대기 중...</p>
                         )}
+
                         {room.host && room.status === 'WAITING' && (
                             <button
                                 className="ui-button"

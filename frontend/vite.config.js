@@ -11,6 +11,10 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': backendUrl,
         '/logout': backendUrl,
+        '/ws': {
+          target: backendUrl,
+          ws: true,
+        },
       },
     },
   }
