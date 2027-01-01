@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     Link,
     useNavigate,
@@ -7,6 +7,7 @@ import {
 } from 'react-router';
 import { RefreshCw } from 'lucide-react';
 import { roomApi } from '../api/roomApi';
+import { useRoomSocket } from '../hooks/useRoomSocket';
 import './RoomListPage.css';
 
 const timeLabels = {
@@ -20,6 +21,13 @@ const statusLabels = {
     WAITING: '대기 중',
     PLAYING: '게임 중',
     FINISHED: '종료',
+};
+
+const connectionLabels = {
+    connecting: '실시간 연결 중...',
+    connected: '실시간 연결됨',
+    retrying: '실시간 연결 재시도 중...',
+    offline: '네트워크 연결이 끊어졌습니다.',
 };
 
 export default function RoomDetailPage() {
@@ -53,6 +61,10 @@ export default function RoomDetailPage() {
     const refreshing = !loading
         && currentResult.key !== requestKey;
 
+    const refreshRoom = useCallback(() => {
+        setRefreshKey((key) => key + 1);
+    }, []);
+
     // 대전방 정보 조회
     useEffect(() => {
         if (!enabled) return;
@@ -67,18 +79,40 @@ export default function RoomDetailPage() {
                         roomId,
                         room,
                         error: null,
+                        refreshError: null,
                     });
                 }
             })
             .catch((error) => {
-                if (!controller.signal.aborted) {
-                    setResult({
+                if (controller.signal.aborted) return;
+
+                const message =
+                    error.message || '대전방 조회에 실패했습니다.';
+
+                const accessLost = [401, 403, 404]
+                    .includes(error.status);
+
+                setResult((previous) => {
+                    if (
+                        !accessLost &&
+                        previous?.roomId === roomId &&
+                        previous.room?.joined
+                    ) {
+                        return {
+                            ...previous,
+                            key: requestKey,
+                            refreshError: message,
+                        };
+                    }
+
+                    return {
                         key: requestKey,
                         roomId,
                         room: null,
-                        error: error.message,
-                    });
-                }
+                        error: message,
+                        refreshError: null,
+                    };
+                });
             });
 
         return () => controller.abort();
@@ -93,59 +127,16 @@ export default function RoomDetailPage() {
         && room.gameId === game.id
     );
 
-    // WebSocket 연결 및 대전방 변경 알림 수신
-    useEffect(() => {
-        if (!joined) return;
+    const socketStatus = useRoomSocket(
+        roomId,
+        joined,
+        refreshRoom
+    );
 
-        const protocol = window.location.protocol === 'https:'
-            ? 'wss:'
-            : 'ws:';
-
-        const socket = new WebSocket(
-            `${protocol}//${window.location.host}/ws/rooms/${encodeURIComponent(roomId)}`
-        );
-
-        let disposed = false;
-
-        socket.onmessage = (event) => {
-            if (disposed) return;
-
-            try {
-                const message = JSON.parse(event.data);
-
-                if (
-                    message.type === 'CONNECTED' ||
-                    message.type === 'ROOM_CHANGED'
-                ) {
-                    setRefreshKey((key) => key + 1);
-                }
-            } catch {
-                console.warn('WebSocket 메시지를 읽을 수 없습니다.');
-            }
-        };
-
-        socket.onerror = () => {
-            if (!disposed) {
-                console.warn('대전방 실시간 연결에 실패했습니다.');
-            }
-        };
-
-        socket.onclose = () => {
-            if (!disposed) {
-                setRefreshKey((key) => key + 1);
-            }
-        };
-
-        return () => {
-            disposed = true;
-
-            socket.onmessage = null;
-            socket.onerror = null;
-            socket.onclose = null;
-
-            socket.close();
-        };
-    }, [joined, roomId]);
+    const mutationUnavailable =
+        refreshing ||
+        Boolean(currentResult?.refreshError) ||
+        socketStatus === 'offline';
 
     const inviteLink =
         `${window.location.origin}${listPath}?invite=${encodeURIComponent(roomId)}`;
@@ -168,7 +159,7 @@ export default function RoomDetailPage() {
 
         if (
             !canEditSettings ||
-            refreshing ||
+            mutationUnavailable ||
             savingSettings ||
             leaving ||
             startingGame
@@ -188,7 +179,7 @@ export default function RoomDetailPage() {
             await roomApi.updateSettings(roomId, settings);
 
             setEditingSettings(false);
-            setRefreshKey((key) => key + 1);
+            refreshRoom();
         } catch (error) {
             setSettingsError(
                 error.message || '설정 변경에 실패했습니다.'
@@ -199,7 +190,7 @@ export default function RoomDetailPage() {
     };
 
     const canStartGame = joined
-        && !refreshing
+        && !mutationUnavailable
         && room.host
         && room.status === 'WAITING'
         && room.players.length === 2;
@@ -219,7 +210,7 @@ export default function RoomDetailPage() {
         try {
             await roomApi.start(roomId);
 
-            setRefreshKey((key) => key + 1);
+            refreshRoom();
         } catch (error) {
             setStartError(
                 error.message || '게임 시작에 실패했습니다.'
@@ -235,7 +226,7 @@ export default function RoomDetailPage() {
             savingSettings ||
             startingGame ||
             loading ||
-            refreshing ||
+            mutationUnavailable ||
             !joined ||
             room.status !== 'WAITING'
         ) return;
@@ -272,7 +263,7 @@ export default function RoomDetailPage() {
                     type="button"
                     disabled={
                         loading ||
-                        refreshing ||
+                        mutationUnavailable ||
                         leaving ||
                         savingSettings ||
                         startingGame ||
@@ -295,6 +286,12 @@ export default function RoomDetailPage() {
                 <div>
                     <h1>{game.title}</h1>
                     <p>대전방</p>
+
+                    {joined && (
+                        <p role="status">
+                            {connectionLabels[socketStatus]}
+                        </p>
+                    )}
                 </div>
 
                 <button
@@ -308,12 +305,19 @@ export default function RoomDetailPage() {
                         savingSettings ||
                         startingGame
                     }
-                    onClick={() => setRefreshKey((key) => key + 1)}
+                    onClick={refreshRoom}
                 >
                     <RefreshCw size={16} />
                     새로고침
                 </button>
             </div>
+
+            {currentResult?.refreshError && (
+                <p className="ui-card room-action-error" role="alert">
+                    최신 방 정보를 불러오지 못했습니다.
+                    연결 상태를 확인해 주세요.
+                </p>
+            )}
 
             {leaveError && (
                 <p className="ui-card room-action-error" role="alert">
@@ -370,7 +374,7 @@ export default function RoomDetailPage() {
                                 className="ui-button"
                                 type="button"
                                 disabled={
-                                    refreshing ||
+                                    mutationUnavailable ||
                                     leaving ||
                                     savingSettings ||
                                     startingGame
@@ -473,12 +477,14 @@ export default function RoomDetailPage() {
                                     className="ui-button"
                                     type="submit"
                                     disabled={
-                                        refreshing ||
+                                        mutationUnavailable ||
                                         savingSettings ||
                                         leaving
                                     }
                                 >
-                                    {savingSettings ? '저장 중...' : '저장하기'}
+                                    {savingSettings
+                                        ? '저장 중...'
+                                        : '저장하기'}
                                 </button>
                             </div>
                         </form>
@@ -513,7 +519,9 @@ export default function RoomDetailPage() {
                                 }
                                 onClick={handleStartGame}
                             >
-                                {startingGame ? '시작 중...' : '게임 시작'}
+                                {startingGame
+                                    ? '시작 중...'
+                                    : '게임 시작'}
                             </button>
                         )}
 
